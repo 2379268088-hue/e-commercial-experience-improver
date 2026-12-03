@@ -23,7 +23,7 @@ function escapeCsvCell(val) {
 export function exportApprovedBundleJSON(report, approvedPatches, approvalReceipt) {
   const safeDomain = report.domain.replace(/[^a-z0-9.-]/gi, '_');
   const payload = {
-    schemaVersion: 'p005-export-bundle/v1.0',
+    schemaVersion: 'ecei-export-bundle/v1.0',
     exportedAt: new Date().toISOString(),
     storefront: {
       domain: report.domain,
