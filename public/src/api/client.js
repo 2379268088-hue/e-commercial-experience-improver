@@ -1,13 +1,12 @@
 // 契约优先全栈 API 客户端：默认连接同源真实 FastAPI 后端 (/api/v1)，同时保留外部联调模式与离线演示沙箱
 
-import { PRESET_STORES, buildDynamicAuditReport } from '../data/mock-audits.js';
+import { PRESET_STORES, buildDynamicAuditReport } from '../data/mock-audits.js?v=4';
 
-const STORAGE_KEY = 'p005_api_config_v2';
+const STORAGE_KEY = 'ecei_api_config_v1';
 
 export function getApiConfig() {
   try {
-    const raw = globalThis.localStorage?.getItem(STORAGE_KEY)
-      || globalThis.localStorage?.getItem('p005_api_config_v1');
+    const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed.mode === 'string') {
