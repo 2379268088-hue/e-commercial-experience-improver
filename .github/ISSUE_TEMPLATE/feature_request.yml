@@ -1,0 +1,19 @@
+name: Feature Request
+description: Propose a new shopping agent profile, storefront platform, or export format
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What merchant or developer workflow is currently missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how the feature should work within read-only safety boundaries.
+    validations:
+      required: true

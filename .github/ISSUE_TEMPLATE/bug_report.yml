@@ -1,0 +1,32 @@
+name: Bug Report
+description: Report a reproducible bug in storefront scanning, scoring, or UI
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Briefly describe the unexpected behavior.
+    validations:
+      required: true
+  - type: input
+    id: storefront
+    attributes:
+      label: Target Platform & Sample URL (optional)
+      placeholder: "Shopify / WooCommerce, e.g. ugmonk.com"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Enter domain '...'
+        2. Click 'Start Diagnosis'
+        3. Observe error '...'
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "OS, Python version, browser, online demo vs. local run"
