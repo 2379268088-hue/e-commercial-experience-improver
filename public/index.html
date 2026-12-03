@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>独立站 Agent 可读性与接入体检官 · P005 试运行工作台</title>
-  <meta name="description" content="面向 Shopify 与 WooCommerce 独立站卖家的购物 Agent 可读性诊断与结构化补丁审批试运行工作台。" />
+  <title>独立站 Agent 接入体检官 · P005 商家工作台</title>
+  <meta name="description" content="面向 Shopify 与 WooCommerce 独立站卖家的购物 Agent 可读性诊断与结构化补丁审批工作台。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,49 +14,19 @@
 <body>
   <a class="skip-link" href="#main-workbench">跳至主工作台内容</a>
 
-  <!-- 顶部京东商家后台式状态与安全承诺条 -->
-  <div class="utility-strip" role="region" aria-label="运行时安全与巡检状态栏">
-    <div class="shell-wrap utility-inner">
-      <div class="utility-group">
-        <span class="safety-pill">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            <path d="m9 12 2 2 4-4" />
-          </svg>
-          只读沙箱探测 · 零真实下单扣款 · 单次上限 50 SKU
-        </span>
-        <span id="patrol-status-indicator" class="utility-group">
-          <span class="patrol-dot paused" id="patrol-top-dot" aria-hidden="true"></span>
-          <span id="patrol-top-text">后台静默巡检：读取服务端策略中...</span>
-        </span>
-      </div>
-
-      <div class="utility-group">
-        <span class="mono" id="backend-health-pill" style="font-weight: 600;">后端引擎：检测中...</span>
-        <span class="mono" id="top-audit-summary">规则集：p005-det-rules-v1.4.0</span>
-        <label for="api-mode-select" class="sr-only">选择运行与后端连接模式</label>
-        <select id="api-mode-select" class="intent-select" style="min-height: 32px; font-size: 12px; width: auto; padding-inline: 8px;" aria-label="后端接口连接模式">
-          <option value="LIVE">试运行：同源真实后端 (/api/v1 实时抓取)</option>
-          <option value="REMOTE">本地分端联调 (127.0.0.1:8000)</option>
-          <option value="SANDBOX">离线演示沙箱 (免外网模拟)</option>
-        </select>
-      </div>
-    </div>
-  </div>
-
-  <!-- 粘性主头部：品牌区 + 京东标志性 2px 红框一体化体检输入栏 + 审计留痕入口 -->
-  <header class="command-header">
+  <!-- 精炼粘性主头部：品牌 + 京东 2px 红框扫描栏 + 一体化站点/历史报告切换器 -->
+  <header class="top-chrome">
     <div class="shell-wrap header-grid">
       <div class="brand-block">
         <div class="brand-mark" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M3 9l9-6 9 6v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
             <path d="M9 22V12h6v10" />
           </svg>
         </div>
         <div>
           <h1 class="brand-title">独立站 Agent 接入体检官</h1>
-          <p class="brand-subtitle">真实抓取公开商品与协议端点，输出结构化修复补丁与审批归档</p>
+          <p class="brand-subtitle" id="backend-health-pill">只读沙箱探测 · FastAPI 在线连接中</p>
         </div>
       </div>
 
@@ -64,7 +34,7 @@
         <div class="jd-scan-bar">
           <label for="platform-select" class="sr-only">选择建站平台</label>
           <select id="platform-select" class="scan-platform-select">
-            <option value="SHOPIFY">Shopify 独立站</option>
+            <option value="SHOPIFY">Shopify</option>
             <option value="WOOCOMMERCE">WooCommerce</option>
           </select>
 
@@ -73,8 +43,8 @@
             id="domain-input"
             type="text"
             class="scan-url-input"
-            value="allbirds.com"
-            placeholder="输入公开 Shopify / WooCommerce 域名，如 allbirds.com"
+            value="ugmonk.com"
+            placeholder="输入公开独立站域名，如 ugmonk.com、allbirds.com"
             autocomplete="off"
             spellcheck="false"
             required
@@ -85,80 +55,131 @@
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.3-4.3" />
             </svg>
-            <span>立即实测体检</span>
+            <span>立即体检</span>
           </button>
         </div>
-
-        <div class="quick-try-row">
-          <span>快捷填入公开独立站实测：</span>
-          <button type="button" class="quick-domain-btn" data-quick-domain="allbirds.com" data-quick-platform="SHOPIFY">allbirds.com</button>
-          <button type="button" class="quick-domain-btn" data-quick-domain="tentree.com" data-quick-platform="SHOPIFY">tentree.com</button>
-          <button type="button" class="quick-domain-btn" data-quick-domain="gymshark.com" data-quick-platform="SHOPIFY">gymshark.com</button>
-        </div>
-
         <p id="scan-error-msg" class="scan-error-msg" role="alert" hidden></p>
       </form>
 
-      <div class="header-actions">
-        <button type="button" id="open-audit-drawer-btn" class="btn btn-crimson-outline" aria-haspopup="dialog" aria-controls="audit-drawer-backdrop">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="16" y1="13" x2="8" y2="13" />
-            <line x1="16" y1="17" x2="8" y2="17" />
-          </svg>
-          <span>审计与溯源明细</span>
-        </button>
+      <div class="report-switcher-wrap">
+        <label for="report-switcher-select" class="sr-only">切换当前查看的体检报告或演示样板</label>
+        <select id="report-switcher-select" class="report-switcher-select" aria-label="切换历史实测报告或参考样板">
+          <!-- 动态合并渲染「历史真实体检库」与「3套典型参考样板」 -->
+        </select>
       </div>
     </div>
+
+    <!-- 京东红白风格顶部主功能导航栏 (WAI-ARIA Tablist) -->
+    <nav class="function-nav" aria-label="工作台主功能切换">
+      <div class="shell-wrap function-nav-inner">
+        <div class="function-tablist" role="tablist" aria-label="诊断功能视图">
+          <button
+            type="button"
+            role="tab"
+            id="tab-btn-overview"
+            class="func-tab"
+            data-tab="OVERVIEW"
+            aria-selected="true"
+            aria-controls="panel-overview"
+            tabindex="0"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="9" rx="1" />
+              <rect x="14" y="3" width="7" height="5" rx="1" />
+              <rect x="14" y="12" width="7" height="9" rx="1" />
+              <rect x="3" y="16" width="7" height="5" rx="1" />
+            </svg>
+            <span>体检总览</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="tab-btn-comparison"
+            class="func-tab"
+            data-tab="COMPARISON"
+            aria-selected="false"
+            aria-controls="panel-comparison"
+            tabindex="-1"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <line x1="12" y1="4" x2="12" y2="20" />
+            </svg>
+            <span>双视角对比</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="tab-btn-patches"
+            class="func-tab"
+            data-tab="PATCHES"
+            aria-selected="false"
+            aria-controls="panel-patches"
+            tabindex="-1"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+            <span>修复补丁与审批</span>
+            <span class="tab-count-pill" id="nav-patch-count">4</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="tab-btn-governance"
+            class="func-tab"
+            data-tab="GOVERNANCE"
+            aria-selected="false"
+            aria-controls="panel-governance"
+            tabindex="-1"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            <span>静默巡检与审计</span>
+          </button>
+        </div>
+
+        <div class="nav-context-meta mono" id="nav-store-summary">
+          <!-- 动态显示当前店铺名与综合分 -->
+        </div>
+      </div>
+    </nav>
   </header>
 
-  <!-- 历史真实体检记录与参考样板切换栏 -->
-  <nav class="preset-strip" aria-label="历史真实体检记录与参考案例切换">
-    <div class="shell-wrap preset-row">
-      <div class="preset-chips" id="preset-chips-container">
-        <!-- 由 app.js 渲染参考样板按钮 -->
-      </div>
-
-      <div class="utility-group">
-        <label for="history-audits-select" class="preset-label">服务端历史体检库：</label>
-        <select id="history-audits-select" class="intent-select mono" style="min-height: 36px; font-size: 12px; width: auto; max-width: 320px; padding-inline: 10px;">
-          <option value="">暂无已落库的真实体检记录</option>
-        </select>
-        <span class="preset-label mono" id="scan-timestamp-meta">最近体检时间：--</span>
-      </div>
-    </div>
-  </nav>
-
-  <!-- 主工作台内容区 -->
+  <!-- 主工作台画布：每次仅聚焦呈现当前所选功能模块 -->
   <main id="main-workbench" class="shell-wrap workbench-main">
-    <!-- 流式体检骨架加载区（实时映射后端 SSE 阶段事件） -->
+    <!-- 流式体检骨架加载区（仅在实时扫描进行中出现） -->
     <section id="scan-progress-section" class="panel scan-progress-panel" aria-live="polite" hidden>
       <div class="panel-title-group">
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-          <h2 class="panel-title" id="scan-progress-heading">正在只读沙箱中真实采样目标独立站公开页面...</h2>
+          <h2 class="panel-title" id="scan-progress-heading">正在只读沙箱中采样目标独立站公开页面...</h2>
           <span class="risk-summary-pill badge-warn mono" id="scan-elapsed-badge">已耗时 0.0s</span>
         </div>
-        <p class="panel-desc" id="scan-progress-sub">
-          严格遵守 robots.txt 与每站 0.5 秒节流间隔，仅发送 GET 请求提取公开目录、JSON-LD 与退换条款，绝不触发真实下单。
+        <p class="panel-desc">
+          遵守 robots.txt 与每站 0.5 秒节流间隔，仅发送只读 GET 请求提取商品目录、JSON-LD 与退换条款。
         </p>
       </div>
       <div class="stage-stepper" id="stage-stepper">
         <div class="stage-step" data-stage-code="WAF_PROBE">
-          <strong class="mono">阶段 1/4 · WAF_PROBE</strong>
-          <span>robots.txt 与 4 大购物 Agent 可达性探测</span>
+          <strong class="mono">阶段 1/4</strong>
+          <span>WAF 误杀与可达性探测</span>
         </div>
         <div class="stage-step" data-stage-code="SCHEMA_EXTRACT">
-          <strong class="mono">阶段 2/4 · SCHEMA_EXTRACT</strong>
-          <span>公开目录与商品页 JSON-LD / 规格表采样</span>
+          <strong class="mono">阶段 2/4</strong>
+          <span>商品目录与 JSON-LD 提取</span>
         </div>
         <div class="stage-step" data-stage-code="AGENT_SIMULATION">
-          <strong class="mono">阶段 3/4 · AGENT_SIMULATION</strong>
-          <span>买方长尾采购意图多角色召回裁决</span>
+          <strong class="mono">阶段 3/4</strong>
+          <span>4 大购物 Agent 召回裁决</span>
         </div>
         <div class="stage-step" data-stage-code="PATCH_SYNTHESIS">
-          <strong class="mono">阶段 4/4 · PATCH_SYNTHESIS</strong>
-          <span>IPI 提示词注入清洗与结构化补丁合成</span>
+          <strong class="mono">阶段 4/4</strong>
+          <span>注入清洗与补丁合成</span>
         </div>
       </div>
       <div class="skeleton-grid" aria-hidden="true">
@@ -167,85 +188,105 @@
       </div>
     </section>
 
-    <!-- 第一屏核心区：5fr / 7fr 不对称总览（左侧 4 维度确定性评分，右侧 4 大购物 Agent 实时逛店矩阵） -->
-    <section id="overview-section" class="overview-grid" aria-label="站点就绪度评分与多 Agent 召回矩阵">
-      <article class="panel">
-        <div class="panel-header">
-          <div class="panel-title-group">
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <h2 class="panel-title">四维确定性体检总分</h2>
-              <span id="report-origin-tag" class="patch-id-tag">参考样板</span>
-            </div>
-            <p class="panel-desc" id="store-meta-line"></p>
-          </div>
-          <span id="risk-badge" class="risk-summary-pill badge-fail">高流失风险</span>
-        </div>
-
-        <div class="score-panel-body">
-          <div class="score-hero-row">
-            <div>
-              <div class="score-number-wrap">
-                <span id="overall-score-num" class="score-value">54</span>
-                <span class="score-total">/ 100 分</span>
+    <!-- ==================== 功能页 1（主页默认）：体检总览 ==================== -->
+    <section
+      id="panel-overview"
+      role="tabpanel"
+      aria-labelledby="tab-btn-overview"
+      class="tab-panel-stack"
+    >
+      <div class="overview-grid">
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <h2 class="panel-title">四维确定性体检总分</h2>
+                <span id="report-origin-tag" class="patch-id-tag">参考样板</span>
               </div>
-              <p id="risk-headline-text" style="margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--ink-primary);"></p>
+              <p class="panel-desc" id="store-meta-line"></p>
+            </div>
+            <span id="risk-badge" class="risk-summary-pill badge-fail">高流失风险</span>
+          </div>
+
+          <div class="score-panel-body">
+            <div class="score-hero-row">
+              <div>
+                <div class="score-number-wrap">
+                  <span id="overall-score-num" class="score-value">54</span>
+                  <span class="score-total">/ 100 分</span>
+                </div>
+                <p id="risk-headline-text" style="margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--ink-primary);"></p>
+              </div>
+            </div>
+
+            <div class="dimension-list" id="dimension-list" role="group" aria-label="点击任意维度直接跳转查看对应修复补丁">
+              <!-- 动态渲染 4 个维度进度按钮，点击直接切到对应维度的补丁页 -->
+            </div>
+
+            <p id="risk-benchmark-note" class="dimension-caption" style="padding-top: 4px; border-top: 1px solid var(--border-subtle);"></p>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 class="panel-title">主流购物 Agent 逛店与预结账仿真</h2>
+              <p class="panel-desc">检验真实长尾采购意图下，本店是否被 WAF 拦截或因缺参数落选</p>
             </div>
           </div>
 
-          <div class="dimension-list" id="dimension-list" role="group" aria-label="按体检维度筛选下方补丁卡片">
-            <!-- 动态渲染 4 个维度进度按钮 -->
-          </div>
+          <div class="agent-matrix-body">
+            <div class="intent-selector-box">
+              <label for="buyer-intent-select" style="font-size: 12px; font-weight: 700; color: var(--ink-secondary);">
+                当前测试的买方采购意图：
+              </label>
+              <select id="buyer-intent-select" class="intent-select"></select>
+            </div>
 
-          <p id="risk-benchmark-note" class="dimension-caption" style="padding-top: 4px; border-top: 1px solid var(--border-subtle);"></p>
-        </div>
-      </article>
+            <div class="agent-table-wrap">
+              <table class="agent-table">
+                <thead>
+                  <tr>
+                    <th scope="col">模拟购物 Agent</th>
+                    <th scope="col">接入路径</th>
+                    <th scope="col">HTTP / 耗时</th>
+                    <th scope="col">解析完整度</th>
+                    <th scope="col">召回结论与丢单原因</th>
+                  </tr>
+                </thead>
+                <tbody id="agent-matrix-tbody"></tbody>
+              </table>
+            </div>
 
-      <article class="panel">
-        <div class="panel-header">
-          <div class="panel-title-group">
-            <h2 class="panel-title">主流购物 Agent 逛店与预结账仿真</h2>
-            <p class="panel-desc">模拟真实买家向购物 Agent 发出长尾选品约束，检验本店是否被拦截或因缺参数落选</p>
+            <div class="overview-next-bar">
+              <div class="quick-try-row">
+                <span>快捷实测公开站：</span>
+                <button type="button" class="quick-domain-btn" data-quick-domain="ugmonk.com" data-quick-platform="SHOPIFY">ugmonk.com</button>
+                <button type="button" class="quick-domain-btn" data-quick-domain="tentree.com" data-quick-platform="SHOPIFY">tentree.com</button>
+                <button type="button" class="quick-domain-btn" data-quick-domain="allbirds.com" data-quick-platform="SHOPIFY">allbirds.com</button>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-sm" id="goto-comparison-btn">查看双视角差异</button>
+                <button type="button" class="btn btn-primary btn-sm" id="goto-patches-btn">前往处理修复补丁</button>
+              </div>
+            </div>
           </div>
-        </div>
-
-        <div class="agent-matrix-body">
-          <div class="intent-selector-box">
-            <label for="buyer-intent-select" style="font-size: 12px; font-weight: 700; color: var(--ink-secondary);">
-              当前测试的买方长尾采购意图（可切换）：
-            </label>
-            <select id="buyer-intent-select" class="intent-select"></select>
-          </div>
-
-          <div class="agent-table-wrap">
-            <table class="agent-table">
-              <thead>
-                <tr>
-                  <th scope="col">模拟购物 Agent</th>
-                  <th scope="col">接入路径</th>
-                  <th scope="col">HTTP / 耗时</th>
-                  <th scope="col">解析完整度</th>
-                  <th scope="col">召回结论与丢单原因</th>
-                </tr>
-              </thead>
-              <tbody id="agent-matrix-tbody">
-                <!-- 动态渲染 -->
-              </tbody>
-            </table>
-          </div>
-
-          <div class="benchmark-footnote">
-            <span>渠道参考背景：Shopify BFCM 2026（AI 渠道订单同比 +6.6x）与 Forter 监测（81% 外部购物 Agent 仍依赖网页解析）</span>
-          </div>
-        </div>
-      </article>
+        </article>
+      </div>
     </section>
 
-    <!-- 第二核心区：左右双窗对照（人类买家看到的商品详情页 vs 购物 Agent 实际解析出的结构化结果） -->
-    <section id="comparison-section" class="panel" aria-labelledby="comparison-heading">
+    <!-- ==================== 功能页 2：双视角对比 ==================== -->
+    <section
+      id="panel-comparison"
+      role="tabpanel"
+      aria-labelledby="tab-btn-comparison"
+      class="panel"
+      hidden
+    >
       <div class="panel-header">
         <div class="panel-title-group">
-          <h2 id="comparison-heading" class="panel-title">人类视觉商品页与购物 Agent 解析视图对照</h2>
-          <p class="panel-desc">直观定位为什么人类看着精美的详情页，在购物 Agent 眼里却是残缺字段或 403 阻断页</p>
+          <h2 class="panel-title">人类视觉商品页与购物 Agent 解析视图对照</h2>
+          <p class="panel-desc">直观定位为什么人类看着完整的详情页，在购物 Agent 眼里却是残缺字段或拦截响应</p>
         </div>
 
         <div class="comparison-controls" role="group" aria-label="补丁前后效果预览切换">
@@ -253,13 +294,12 @@
             当前线上实测状态（修复前）
           </button>
           <button type="button" id="view-after-btn" class="chip-btn" aria-pressed="false">
-            预览应用结构化补丁草稿后视图
+            预览应用补丁草稿后视图
           </button>
         </div>
       </div>
 
       <div class="comparison-grid">
-        <!-- 左栏：人类看到的视觉商品页与解析陷阱 -->
         <div class="viewport-pane">
           <div class="pane-topbar">
             <h3 class="pane-heading">
@@ -278,7 +318,7 @@
                 <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--jd-red)" stroke-width="1.6" aria-hidden="true">
                   <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
                 </svg>
-                <span style="font-size: 11px; font-weight: 700; color: var(--ink-secondary);" id="comp-category-tag">独立站抽样商品</span>
+                <span style="font-size: 11px; font-weight: 700; color: var(--ink-secondary);" id="comp-category-tag">抽样商品</span>
               </div>
 
               <div style="display: flex; flex-direction: column; gap: 6px;">
@@ -290,13 +330,10 @@
               </div>
             </div>
 
-            <div class="trap-callout-list" id="human-traps-list">
-              <!-- 动态渲染页面中的视觉锁死点 -->
-            </div>
+            <div class="trap-callout-list" id="human-traps-list"></div>
           </div>
         </div>
 
-        <!-- 右栏：购物 Agent 实际拿到的结构化树与推荐裁决 -->
         <div class="viewport-pane">
           <div class="pane-topbar">
             <h3 class="pane-heading">
@@ -319,29 +356,48 @@
       </div>
     </section>
 
-    <!-- 第三核心区：左筛导航与静默巡检配置 + 右侧可编辑结构化补丁卡片流 -->
-    <section id="patches-section" class="patch-workbench-grid" aria-labelledby="patches-heading">
-      <aside class="sidebar-stack" aria-label="补丁维度过滤与静默巡检设置">
-        <div class="panel">
-          <div class="panel-header" style="padding: 16px 20px;">
-            <h2 id="patches-heading" class="panel-title" style="font-size: 15px;">修复清单维度筛选</h2>
-          </div>
-          <div class="filter-nav-body" id="patch-filter-nav">
-            <!-- 动态渲染筛选按钮 -->
-          </div>
+    <!-- ==================== 功能页 3：修复补丁与审批 ==================== -->
+    <section
+      id="panel-patches"
+      role="tabpanel"
+      aria-labelledby="tab-btn-patches"
+      class="tab-panel-stack"
+      hidden
+    >
+      <div class="panel patch-toolbar-bar">
+        <div class="preset-chips" id="patch-filter-nav" role="group" aria-label="按维度筛选修复补丁">
+          <!-- 横向紧凑筛选胶囊，释放全宽给代码编辑区 -->
         </div>
+      </div>
 
-        <div class="panel">
-          <div class="panel-header" style="padding: 16px 20px;">
+      <div class="patch-list" id="patch-cards-container" aria-live="polite">
+        <!-- 可在线编辑、自动同步后端、可回退、可勾选审批的结构化补丁卡 -->
+      </div>
+    </section>
+
+    <!-- ==================== 功能页 4：静默巡检与审计留痕 ==================== -->
+    <section
+      id="panel-governance"
+      role="tabpanel"
+      aria-labelledby="tab-btn-governance"
+      class="governance-grid"
+      hidden
+    >
+      <div class="sidebar-stack">
+        <article class="panel">
+          <div class="panel-header">
             <div class="panel-title-group">
-              <h2 class="panel-title" style="font-size: 15px;">后台静默巡检策略</h2>
-              <p class="panel-desc" style="font-size: 12px;">实时同步至服务端 SQLite / Postgres 巡检调度器</p>
+              <h2 class="panel-title">后台静默巡检策略</h2>
+              <p class="panel-desc">不打断日常运营，仅当分数跌破阈值或新出现 403 拦截时记入告警</p>
             </div>
+            <span class="patrol-dot paused" id="patrol-top-dot" aria-hidden="true"></span>
           </div>
           <div class="patrol-card-body">
+            <p id="patrol-top-text" style="font-size: 12px; font-weight: 600; color: var(--ink-secondary);"></p>
+
             <div class="switch-row">
-              <label for="patrol-enable-toggle" style="font-size: 13px; font-weight: 600; cursor: pointer;">
-                启用周期与上新静默巡检
+              <label for="patrol-enable-toggle" style="font-size: 14px; font-weight: 600; cursor: pointer;">
+                启用周期与商品更新 Webhook 静默巡检
               </label>
               <input id="patrol-enable-toggle" type="checkbox" style="width: 18px; height: 18px; accent-color: var(--jd-red); cursor: pointer;" />
             </div>
@@ -350,7 +406,7 @@
               <label for="patrol-cadence-select" style="display: block; font-size: 12px; font-weight: 600; color: var(--ink-secondary); margin-bottom: 6px;">
                 触发频率与监听事件
               </label>
-              <select id="patrol-cadence-select" class="intent-select" style="font-size: 12px;">
+              <select id="patrol-cadence-select" class="intent-select" style="font-size: 13px;">
                 <option value="WEEKLY_AND_WEBHOOK">每周巡检 + 商品更新 Webhook</option>
                 <option value="DAILY_PRE_BFCM">大促备战：每日静默全量巡检</option>
                 <option value="WEBHOOK_ONLY">仅响应已验签 Shopify Webhook</option>
@@ -359,30 +415,68 @@
 
             <div>
               <label for="patrol-threshold-input" style="display: block; font-size: 12px; font-weight: 600; color: var(--ink-secondary); margin-bottom: 6px;">
-                异常告警阈值（跌破此分数记入告警表）
+                异常告警阈值（0-100 分）
               </label>
               <input id="patrol-threshold-input" type="number" min="0" max="100" value="75" class="intent-select mono" style="font-size: 13px;" />
             </div>
 
-            <button type="button" id="save-patrol-btn" class="btn btn-sm" style="width: 100%;">
-              同步保存服务端巡检策略
+            <button type="button" id="save-patrol-btn" class="btn btn-primary" style="width: 100%;">
+              保存服务端巡检策略
             </button>
 
-            <div id="patrol-alerts-box" style="padding-top: 8px; border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--ink-muted);">
-              近期巡检告警：暂无触发记录
+            <div id="patrol-alerts-box" style="padding-top: 10px; border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--ink-muted);">
+              近期巡检告警：暂无异常记录
             </div>
           </div>
-        </div>
-      </aside>
+        </article>
 
-      <div class="patch-list" id="patch-cards-container" aria-live="polite">
-        <!-- 动态渲染可在线编辑、服务端自动持久化、可回退、可勾选纳入审批的结构化补丁卡 -->
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 class="panel-title">运行数据源设置</h2>
+              <p class="panel-desc">默认连接同源真实 FastAPI 后端，也可切换离线沙箱演示</p>
+            </div>
+          </div>
+          <div class="patrol-card-body">
+            <label for="api-mode-select" style="font-size: 12px; font-weight: 600; color: var(--ink-secondary);">
+              当前工作台接口模式
+            </label>
+            <select id="api-mode-select" class="intent-select" style="font-size: 13px;">
+              <option value="LIVE">试运行：同源真实后端 (/api/v1 实时抓取)</option>
+              <option value="REMOTE">本地分端联调 (127.0.0.1:8000)</option>
+              <option value="SANDBOX">离线演示沙箱 (免外网模拟)</option>
+            </select>
+          </div>
+        </article>
       </div>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">运行时模型溯源与正式审批归档</h2>
+            <p class="panel-desc">记录当前报告的模型版本、提示词哈希、IPI 注入门禁状态、只读请求证据与审批快照</p>
+          </div>
+        </div>
+
+        <div class="patrol-card-body" style="gap: 20px;">
+          <div class="kv-grid" id="audit-kv-grid"></div>
+
+          <div>
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">正式人工审批归档记录</h3>
+            <div class="panel" id="audit-approvals-list" style="padding: 12px;"></div>
+          </div>
+
+          <div>
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">只读请求与采集证据流水</h3>
+            <div class="panel" id="audit-toolcalls-list" style="max-height: 360px; overflow-y: auto;"></div>
+          </div>
+        </div>
+      </article>
     </section>
   </main>
 
-  <!-- 底部固定确定性审批条 -->
-  <footer class="approval-bar" role="region" aria-label="确定性人工审批与补丁导出栏">
+  <!-- 底部固定确定性审批条（仅在「修复补丁与审批」功能页按需展示，不遮挡总览主页） -->
+  <footer id="approval-bar-footer" class="approval-bar" role="region" aria-label="确定性人工审批与补丁导出栏" hidden>
     <div class="shell-wrap approval-bar-inner">
       <div class="approval-summary">
         <div class="approval-title">
@@ -391,13 +485,13 @@
           <span id="edited-count-hint" style="font-size: 12px; color: var(--jd-red-ink); font-weight: 600;" hidden></span>
         </div>
         <p class="approval-sub">
-          安全承诺：所有商品 JSON-LD、Metafields CSV 与 WAF 规则均不自动写回线上店铺；经人工核对签收后写入服务端审批归档并下载快照。
+          安全承诺：所有补丁均不自动写回线上店铺；经人工核对签收后写入服务端审批归档并下载快照。
         </p>
       </div>
 
       <div class="approval-actions">
         <button type="button" id="select-all-patches-btn" class="btn btn-sm">
-          全选待修补丁
+          全选补丁
         </button>
         <button type="button" id="review-and-approve-btn" class="btn btn-primary">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -410,35 +504,6 @@
       </div>
     </div>
   </footer>
-
-  <!-- 运行时审计与模型溯源侧滑抽屉 -->
-  <div id="audit-drawer-backdrop" class="audit-drawer-backdrop" hidden>
-    <aside class="audit-drawer" role="dialog" aria-modal="true" aria-labelledby="audit-drawer-title">
-      <div class="drawer-header">
-        <div>
-          <h2 id="audit-drawer-title" class="panel-title">运行时审计与模型溯源明细</h2>
-          <p class="panel-desc" style="font-size: 12px;">默认记录模型版本、提示词哈希、IPI 注入门禁、只读请求证据与服务端审批归档</p>
-        </div>
-        <button type="button" id="close-audit-drawer-btn" class="btn btn-sm" aria-label="关闭审计与溯源抽屉">
-          关闭
-        </button>
-      </div>
-
-      <div class="drawer-body">
-        <div class="kv-grid" id="audit-kv-grid"></div>
-
-        <div>
-          <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">只读请求与采集证据流水</h3>
-          <div class="panel" id="audit-toolcalls-list"></div>
-        </div>
-
-        <div>
-          <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">正式人工审批归档记录</h3>
-          <div class="panel" id="audit-approvals-list" style="padding: 12px;"></div>
-        </div>
-      </div>
-    </aside>
-  </div>
 
   <!-- 原生 <dialog> 确定性审批核对弹窗 -->
   <dialog id="approval-dialog" class="approval-dialog" aria-labelledby="approval-dialog-title">
@@ -477,7 +542,6 @@
     </div>
   </dialog>
 
-  <!-- 轻量反馈提示条 -->
   <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
 
   <script type="module" src="./src/app.js"></script>
