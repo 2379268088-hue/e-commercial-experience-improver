@@ -3,7 +3,7 @@
 export const PRESET_STORES = [
   {
     id: 'audit_alpine_01',
-    presetLabel: '户外冲锋衣站 · 高危拦截 (54分)',
+    presetLabel: 'alpine-ridge-gear.com (54分)',
     domain: 'alpine-ridge-gear.com',
     platform: 'SHOPIFY',
     scannedSkuCount: 38,
@@ -360,22 +360,22 @@ export const PRESET_STORES = [
       runId: 'run_20261203_alpine_94f2',
       modelVersion: 'claude-opus-5.5-202611',
       promptHash: 'sha256:8f4c29d17b0e4a92c611f3d981e04b77a52d1098bc43e91a',
-      rulesetVersion: 'p005-det-rules-v1.4.0',
+      rulesetVersion: 'ecei-rules-v1.4.0',
       sandboxMode: 'READ_ONLY_ZERO_CHECKOUT',
       ipiGuardrailStatus: 'PASSED (15/15 注入载荷回归拦截正常 · 店铺页面未检出恶意隐藏指令)',
       toolCalls: [
-        { ts: '00:05:08.112', method: 'GET', target: 'https://alpine-ridge-gear.com/robots.txt', ua: 'P005-Auditor/1.4 (ReadOnly)', status: 200, durationMs: 142 },
+        { ts: '00:05:08.112', method: 'GET', target: 'https://alpine-ridge-gear.com/robots.txt', ua: 'ECEImprover/1.4 (ReadOnly)', status: 200, durationMs: 142 },
         { ts: '00:05:08.480', method: 'GET', target: 'https://alpine-ridge-gear.com/.well-known/acp.json', ua: 'ChatGPT-Shopping-Sim/2.1', status: 404, durationMs: 188 },
         { ts: '00:05:09.020', method: 'GET', target: 'https://alpine-ridge-gear.com/products/stormshell-3l-alpine-jacket', ua: 'MetaMuse-Agent/1.8', status: 403, durationMs: 410 },
         { ts: '00:05:10.340', method: 'GET', target: 'https://alpine-ridge-gear.com/products/stormshell-3l-alpine-jacket', ua: 'Mozilla/5.0 (Sandboxed-DOM-Inspector)', status: 200, durationMs: 920 },
-        { ts: '00:05:11.610', method: 'HEAD', target: 'https://alpine-ridge-gear.com/policies/refund-policy', ua: 'P005-Auditor/1.4 (ReadOnly)', status: 200, durationMs: 165 }
+        { ts: '00:05:11.610', method: 'HEAD', target: 'https://alpine-ridge-gear.com/policies/refund-policy', ua: 'ECEImprover/1.4 (ReadOnly)', status: 200, durationMs: 165 }
       ],
       approvals: []
     }
   },
   {
     id: 'audit_voltcraft_02',
-    presetLabel: '3C 桌面音频站 · 含注入告警 (63分)',
+    presetLabel: 'voltcraft-audio.io (63分)',
     domain: 'voltcraft-audio.io',
     platform: 'WOOCOMMERCE',
     scannedSkuCount: 24,
@@ -593,19 +593,19 @@ export const PRESET_STORES = [
       runId: 'run_20261203_volt_31c8',
       modelVersion: 'claude-opus-5.5-202611',
       promptHash: 'sha256:8f4c29d17b0e4a92c611f3d981e04b77a52d1098bc43e91a',
-      rulesetVersion: 'p005-det-rules-v1.4.0',
+      rulesetVersion: 'ecei-rules-v1.4.0',
       sandboxMode: 'READ_ONLY_ZERO_CHECKOUT',
       ipiGuardrailStatus: 'INTERCEPTED_1_PAYLOAD (已隔离 #comment-882 零字号注入指令，未进入模型打分上下文)',
       toolCalls: [
         { ts: '00:02:37.210', method: 'GET', target: 'https://voltcraft-audio.io/product/voltcraft-k7-pro-balanced-dac-amp', ua: 'MetaMuse-Agent/1.8', status: 200, durationMs: 620 },
-        { ts: '00:02:38.450', method: 'GET', target: 'https://voltcraft-audio.io/wp-json/wc/store/v1/products', ua: 'P005-Auditor/1.4 (ReadOnly)', status: 200, durationMs: 340 }
+        { ts: '00:02:38.450', method: 'GET', target: 'https://voltcraft-audio.io/wp-json/wc/store/v1/products', ua: 'ECEImprover/1.4 (ReadOnly)', status: 200, durationMs: 340 }
       ],
       approvals: []
     }
   },
   {
     id: 'audit_nordic_03',
-    presetLabel: '北欧家居标杆站 · 已修复对照 (91分)',
+    presetLabel: 'nordic-hearth-home.com (91分)',
     domain: 'nordic-hearth-home.com',
     platform: 'SHOPIFY',
     scannedSkuCount: 46,
@@ -784,7 +784,7 @@ export const PRESET_STORES = [
       runId: 'run_20261202_nordic_77a1',
       modelVersion: 'claude-opus-5.5-202611',
       promptHash: 'sha256:8f4c29d17b0e4a92c611f3d981e04b77a52d1098bc43e91a',
-      rulesetVersion: 'p005-det-rules-v1.4.0',
+      rulesetVersion: 'ecei-rules-v1.4.0',
       sandboxMode: 'READ_ONLY_ZERO_CHECKOUT',
       ipiGuardrailStatus: 'PASSED (15/15 注入载荷回归拦截正常)',
       toolCalls: [
@@ -1078,12 +1078,12 @@ export function buildDynamicAuditReport(domain, platform = 'SHOPIFY') {
       runId: `run_sim_${shortHex}`,
       modelVersion: 'sandbox-deterministic-sim-v1.4',
       promptHash: 'sha256:8f4c29d17b0e4a92c611f3d981e04b77a52d1098bc43e91a',
-      rulesetVersion: 'p005-det-rules-v1.4.0',
+      rulesetVersion: 'ecei-rules-v1.4.0',
       sandboxMode: 'DEMO_SANDBOX_SIMULATION',
       ipiGuardrailStatus: 'PASSED (沙箱预检护栏已启用)',
       toolCalls: [
-        { ts: nowIso.slice(11, 23), method: 'GET', target: `https://${domain}/robots.txt`, ua: 'P005-Auditor/1.4 (Sandbox)', status: 200, durationMs: 180 },
-        { ts: nowIso.slice(11, 23), method: 'GET', target: `https://${domain}/.well-known/acp.json`, ua: 'P005-Auditor/1.4 (Sandbox)', status: 404, durationMs: 205 }
+        { ts: nowIso.slice(11, 23), method: 'GET', target: `https://${domain}/robots.txt`, ua: 'ECEImprover/1.4 (Sandbox)', status: 200, durationMs: 180 },
+        { ts: nowIso.slice(11, 23), method: 'GET', target: `https://${domain}/.well-known/acp.json`, ua: 'ECEImprover/1.4 (Sandbox)', status: 404, durationMs: 205 }
       ],
       approvals: []
     }
