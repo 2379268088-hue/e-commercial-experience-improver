@@ -1,4 +1,4 @@
-import { PRESET_STORES, validateStorefrontTarget } from './data/mock-audits.js';
+import { PRESET_STORES, validateStorefrontTarget } from './data/mock-audits.js?v=4';
 import {
   getApiConfig,
   saveApiConfig,
@@ -13,11 +13,11 @@ import {
   updatePatrolPolicy,
   fetchPatrolAlerts,
   getInitialPresetClone
-} from './api/client.js';
+} from './api/client.js?v=4';
 import {
   exportApprovedBundleJSON,
   exportShopifyMetafieldsCSV
-} from './utils/exporters.js';
+} from './utils/exporters.js?v=4';
 
 const STAGE_ORDER = ['WAF_PROBE', 'SCHEMA_EXTRACT', 'AGENT_SIMULATION', 'PATCH_SYNTHESIS'];
 const TAB_KEYS = ['OVERVIEW', 'COMPARISON', 'PATCHES', 'GOVERNANCE'];
@@ -60,7 +60,6 @@ const els = {
   apiModeSelect: document.getElementById('api-mode-select'),
   reportSwitcherSelect: document.getElementById('report-switcher-select'),
   navPatchCount: document.getElementById('nav-patch-count'),
-  navStoreSummary: document.getElementById('nav-store-summary'),
   tabButtons: [...document.querySelectorAll('.func-tab[role="tab"]')],
   tabPanels: {
     OVERVIEW: document.getElementById('panel-overview'),
@@ -68,7 +67,6 @@ const els = {
     PATCHES: document.getElementById('panel-patches'),
     GOVERNANCE: document.getElementById('panel-governance')
   },
-  gotoComparisonBtn: document.getElementById('goto-comparison-btn'),
   gotoPatchesBtn: document.getElementById('goto-patches-btn'),
   patrolTopDot: document.getElementById('patrol-top-dot'),
   patrolTopText: document.getElementById('patrol-top-text'),
@@ -87,7 +85,6 @@ const els = {
   overallScoreNum: document.getElementById('overall-score-num'),
   riskHeadlineText: document.getElementById('risk-headline-text'),
   dimensionList: document.getElementById('dimension-list'),
-  riskBenchmarkNote: document.getElementById('risk-benchmark-note'),
   buyerIntentSelect: document.getElementById('buyer-intent-select'),
   agentMatrixTbody: document.getElementById('agent-matrix-tbody'),
   viewBeforeBtn: document.getElementById('view-before-btn'),
@@ -135,7 +132,7 @@ function showToast(message) {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     els.toastBanner.hidden = true;
-  }, 3800);
+  }, 3200);
 }
 
 function escapeHtml(str) {
@@ -165,7 +162,6 @@ function switchTab(nextTab, { updateHash = true, focusTab = false } = {}) {
     panel.hidden = key !== validTab;
   });
 
-  // 底部确定性审批条仅在「修复补丁与审批」功能页显示，让主页与对比页保持干净通透
   const showApprovalFooter = validTab === 'PATCHES';
   els.approvalBarFooter.hidden = !showApprovalFooter;
   els.mainWorkbench.classList.toggle('has-approval-bar', showApprovalFooter);
@@ -194,7 +190,7 @@ function formatSyntaxJson(obj, isAfterMode) {
         return isAfterMode ? `<span class="json-added">${match}</span>` : match;
       }
       if (match === 'null') {
-        return `<span class="json-null">null /* 缺失未暴露 */</span>`;
+        return `<span class="json-null">null</span>`;
       }
       return match;
     }
@@ -205,30 +201,28 @@ function renderReportSwitcherAndNavMeta() {
   const r = state.currentReport;
   const patchCount = (r.patches || []).length;
   els.navPatchCount.textContent = String(patchCount);
-  els.navStoreSummary.textContent = `当前报告：${r.domain} · ${r.overallScore}/100 分`;
   els.gotoPatchesBtn.textContent = patchCount > 0
-    ? `处理 ${patchCount} 项修复补丁`
-    : '查看修复补丁清单';
+    ? `查看补丁 (${patchCount})`
+    : '查看补丁';
 
   const historyGroupHtml = state.historyItems.length > 0
-    ? `<optgroup label="服务端真实体检记录 (${state.historyItems.length})">
+    ? `<optgroup label="实测记录 (${state.historyItems.length})">
         ${state.historyItems.map((item) => {
           const val = `real:${item.id}`;
           const selected = !r.isSamplePreset && r.id === item.id;
-          const tsShort = (item.scannedAt || '').replace('T', ' ').slice(5, 16);
           return `<option value="${escapeHtml(val)}" ${selected ? 'selected' : ''}>
-            [实测] ${escapeHtml(item.domain)} · ${item.overallScore}分 (${escapeHtml(tsShort)})
+            实测 · ${escapeHtml(item.domain)} (${item.overallScore}分)
           </option>`;
         }).join('')}
       </optgroup>`
     : '';
 
-  const presetGroupHtml = `<optgroup label="内置典型参考样板">
+  const presetGroupHtml = `<optgroup label="内置示例">
     ${PRESET_STORES.map((preset) => {
       const val = `preset:${preset.id}`;
       const selected = Boolean(r.isSamplePreset) && r.id === preset.id;
       return `<option value="${escapeHtml(val)}" ${selected ? 'selected' : ''}>
-        [样板] ${escapeHtml(preset.presetLabel)}
+        示例 · ${escapeHtml(preset.presetLabel)}
       </option>`;
     }).join('')}
   </optgroup>`;
@@ -244,18 +238,15 @@ function renderPatrolSummaryUI() {
   }
   els.patrolThresholdInput.value = String(p.alertThreshold ?? 75);
 
-  const cadenceText = els.patrolCadenceSelect.options[els.patrolCadenceSelect.selectedIndex]?.text || p.cadence;
   els.patrolTopDot.classList.toggle('paused', !p.enabled);
-  els.patrolTopText.textContent = p.enabled
-    ? `当前状态：已启用 · ${cadenceText}（跌破 ${p.alertThreshold} 分告警）`
-    : '当前状态：未开启周期巡检';
+  els.patrolTopText.textContent = p.enabled ? `已启用 (<${p.alertThreshold}分告警)` : '未启用';
 
   if (!state.patrolAlerts || state.patrolAlerts.length === 0) {
-    els.patrolAlertsBox.innerHTML = '近期巡检告警：暂无异常跌分或新增 403 记录';
+    els.patrolAlertsBox.innerHTML = '暂无异常告警';
   } else {
     els.patrolAlertsBox.innerHTML = `
       <div style="font-weight: 700; color: var(--jd-red-ink); margin-bottom: 4px;">
-        近期巡检异常告警 (${state.patrolAlerts.length})：
+        异常告警 (${state.patrolAlerts.length})
       </div>
       ${state.patrolAlerts.slice(0, 5).map((al) => `
         <div class="mono" style="font-size: 11px; padding-block: 4px; border-bottom: 1px solid var(--border-subtle);">
@@ -268,15 +259,15 @@ function renderPatrolSummaryUI() {
 
 function renderOverviewAndMatrix() {
   const r = state.currentReport;
-  const tsText = (r.scannedAt || '').replace('T', ' ').slice(0, 16);
-  els.storeMetaLine.textContent = `${r.domain} · ${r.platform} · 采样 ${r.scannedSkuCount} / ${r.maxSkuLimit} SKU · ${tsText}`;
+  const platformLabel = r.platform === 'WOOCOMMERCE' ? 'WooCommerce' : 'Shopify';
+  els.storeMetaLine.textContent = `${r.domain} · ${platformLabel} · ${r.scannedSkuCount} SKU`;
 
   if (r.isSamplePreset) {
     els.reportOriginTag.className = 'patch-id-tag';
-    els.reportOriginTag.textContent = '内置参考样板';
+    els.reportOriginTag.textContent = '示例';
   } else {
     els.reportOriginTag.className = 'risk-summary-pill badge-pass';
-    els.reportOriginTag.textContent = '真实实测归档';
+    els.reportOriginTag.textContent = '实测';
   }
 
   els.overallScoreNum.textContent = String(r.overallScore);
@@ -284,17 +275,16 @@ function renderOverviewAndMatrix() {
 
   if (r.riskLevel === 'HIGH') {
     els.riskBadge.className = 'risk-summary-pill badge-fail';
-    els.riskBadge.textContent = '高流失风险';
+    els.riskBadge.textContent = '高风险';
   } else if (r.riskLevel === 'MEDIUM') {
     els.riskBadge.className = 'risk-summary-pill badge-warn';
-    els.riskBadge.textContent = '中等风险';
+    els.riskBadge.textContent = '待优化';
   } else {
     els.riskBadge.className = 'risk-summary-pill badge-pass';
-    els.riskBadge.textContent = '接入就绪';
+    els.riskBadge.textContent = '良好';
   }
 
   els.riskHeadlineText.textContent = r.riskHeadline;
-  els.riskBenchmarkNote.textContent = r.estimatedRiskNote;
 
   els.dimensionList.innerHTML = r.dimensions.map((dim) => {
     const fillClass = dim.score >= 80 ? 'pass' : dim.score >= 60 ? 'warn' : '';
@@ -303,10 +293,10 @@ function renderOverviewAndMatrix() {
         type="button"
         class="dimension-row-btn"
         data-dim-key="${escapeHtml(dim.key)}"
-        title="点击跳转查看该维度的修复补丁"
+        title="查看该维度补丁"
       >
         <div class="dimension-top">
-          <span>${escapeHtml(dim.name)}（权重 ${dim.weight}%）</span>
+          <span>${escapeHtml(dim.name)}</span>
           <span class="mono">${dim.score} / 100</span>
         </div>
         <div class="dimension-track" aria-hidden="true">
@@ -328,7 +318,7 @@ function renderOverviewAndMatrix() {
 
   const activeIntent = r.buyerIntents.find((it) => it.id === state.selectedIntentId) || r.buyerIntents[0];
   if (!activeIntent) {
-    els.agentMatrixTbody.innerHTML = '<tr><td colspan="5">暂无采购意图仿真结果</td></tr>';
+    els.agentMatrixTbody.innerHTML = '<tr><td colspan="4">暂无数据</td></tr>';
     return;
   }
 
@@ -339,34 +329,24 @@ function renderOverviewAndMatrix() {
 
     let httpHtml;
     if (ag.httpStatus === 0) {
-      httpHtml = '<span style="font-weight: 700; color: var(--state-warn-ink);">受限跳过</span>';
+      httpHtml = '<span style="font-weight: 700; color: var(--state-warn-ink);">跳过</span>';
     } else {
       const httpColor = ag.httpStatus >= 400 ? 'var(--jd-red)' : 'var(--state-pass-ink)';
-      httpHtml = `<span style="font-weight: 700; color: ${httpColor};">HTTP ${ag.httpStatus}</span>`;
+      httpHtml = `<span style="font-weight: 700; color: ${httpColor};">${ag.httpStatus}</span>`;
     }
-
-    const confText = typeof ag.confidence === 'number'
-      ? `置信度 ${Math.round(ag.confidence * 100)}%`
-      : '';
 
     return `
       <tr>
-        <td>
-          <div style="font-weight: 700;">${escapeHtml(ag.agentName)}</div>
-          <div style="font-size: 11px; color: var(--ink-muted);">${escapeHtml(ag.channelShareNote)}</div>
+        <td style="font-weight: 700; white-space: nowrap;">${escapeHtml(ag.agentName)}</td>
+        <td class="mono" style="font-size: 12px; white-space: nowrap;">
+          ${httpHtml} <span style="color: var(--ink-muted);">· ${ag.latencyMs}ms</span>
         </td>
-        <td class="mono" style="font-size: 12px; color: var(--ink-secondary);">${escapeHtml(ag.mode)}</td>
-        <td class="mono" style="font-size: 12px;">
-          ${httpHtml}
-          <div style="color: var(--ink-muted);">${ag.latencyMs} ms</div>
-        </td>
-        <td class="mono" style="font-size: 12px; font-weight: 600;">
-          <div>${escapeHtml(ag.parsedFields)}</div>
-          ${confText ? `<div style="font-size: 11px; color: var(--ink-muted);">${escapeHtml(confText)}</div>` : ''}
+        <td class="mono" style="font-size: 12px; font-weight: 600; white-space: nowrap;">
+          ${escapeHtml(ag.parsedFields.replace(' 核心字段', ''))}
         </td>
         <td>
-          <span class="risk-summary-pill ${badgeClass}" style="margin-bottom: 4px;">${escapeHtml(ag.outcomeLabel)}</span>
-          <div style="font-size: 12px; color: var(--ink-secondary);">${escapeHtml(ag.detail)}</div>
+          <span class="risk-summary-pill ${badgeClass}">${escapeHtml(ag.outcomeLabel)}</span>
+          <div style="font-size: 12px; color: var(--ink-secondary); margin-top: 3px;">${escapeHtml(ag.detail)}</div>
         </td>
       </tr>
     `;
@@ -386,8 +366,8 @@ function renderComparisonSection() {
   els.compSkuTitle.textContent = sku.title;
 
   if (!sku.priceUsd || sku.priceUsd <= 0) {
-    els.compSkuPrice.textContent = '美元报价待核实（见右侧原币种字段）';
-    els.compSkuPrice.style.fontSize = '14px';
+    els.compSkuPrice.textContent = '非美元或未知报价';
+    els.compSkuPrice.style.fontSize = '13px';
   } else {
     els.compSkuPrice.textContent = `$${sku.priceUsd.toFixed(2)} USD`;
     els.compSkuPrice.style.fontSize = '';
@@ -395,10 +375,7 @@ function renderComparisonSection() {
 
   els.humanTrapsList.innerHTML = sku.humanHighlights.map((line) => `
     <div class="trap-item ${isAfter ? 'fixed' : ''}">
-      <span style="font-weight: 700; flex-shrink: 0; color: ${isAfter ? 'var(--state-pass-ink)' : 'var(--jd-red-ink)'};">
-        ${isAfter ? '[草稿修补预览]' : '[页面实测观察]'}
-      </span>
-      <span>${escapeHtml(line)}</span>
+      ${escapeHtml(line)}
     </div>
   `).join('');
 
@@ -407,10 +384,10 @@ function renderComparisonSection() {
   const isHighConf = sideData.confidence >= 0.80;
 
   els.agentConfidencePill.className = `risk-summary-pill mono ${isHighConf ? 'badge-pass' : 'badge-fail'}`;
-  els.agentConfidencePill.textContent = `召回置信度：${sideData.confidence.toFixed(2)} (${confPercent}%)`;
+  els.agentConfidencePill.textContent = `置信度 ${confPercent}%`;
 
   els.agentVerdictCard.className = `agent-verdict-box ${isHighConf ? 'pass' : ''}`;
-  els.agentDecisionTitle.textContent = `购物 Agent 裁决：${sideData.decision}`;
+  els.agentDecisionTitle.textContent = sideData.decision;
   els.agentDecisionReason.textContent = sideData.reason;
   els.agentParsedJson.innerHTML = formatSyntaxJson(sideData.parsedJson, isAfter);
 }
@@ -418,11 +395,11 @@ function renderComparisonSection() {
 function renderPatchesAndApprovalBar() {
   const patches = state.currentReport.patches || [];
   const dimMeta = [
-    { key: 'ALL', label: '全部修复补丁' },
-    { key: 'ACCESSIBILITY', label: '可访问性与防误杀' },
-    { key: 'STRUCTURED_DATA', label: '商品结构化与防注入' },
-    { key: 'CHECKOUT_PROTOCOL', label: '结账与商业协议' },
-    { key: 'RETURN_POLICY', label: '售后与防拒付条款' }
+    { key: 'ALL', label: '全部' },
+    { key: 'ACCESSIBILITY', label: '可访问性' },
+    { key: 'STRUCTURED_DATA', label: '商品结构化' },
+    { key: 'CHECKOUT_PROTOCOL', label: '结账协议' },
+    { key: 'RETURN_POLICY', label: '退换政策' }
   ];
 
   els.patchFilterNav.innerHTML = dimMeta.map((item) => {
@@ -450,15 +427,8 @@ function renderPatchesAndApprovalBar() {
   if (filtered.length === 0) {
     els.patchCardsContainer.innerHTML = `
       <div class="panel empty-state-box">
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--state-pass-ink)" stroke-width="1.8" aria-hidden="true">
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-          <polyline points="22 4 12 14.01 9 11.01" />
-        </svg>
-        <h3 style="font-size: 16px; font-weight: 700;">当前筛选维度下没有待修复补丁</h3>
-        <p style="font-size: 14px; color: var(--ink-secondary); max-width: 48ch;">
-          ${patches.length === 0 ? '该站点四项维度均无扣分补丁。' : '该维度已满足预检标准，可切换回全部维度查看其余补丁。'}
-        </p>
-        ${patches.length > 0 ? '<button type="button" class="btn btn-sm" id="reset-filter-empty-btn">查看全部维度补丁</button>' : ''}
+        <h3 style="font-size: 15px; font-weight: 700;">当前筛选下暂无补丁</h3>
+        ${patches.length > 0 ? '<button type="button" class="btn btn-sm" id="reset-filter-empty-btn">显示全部补丁</button>' : ''}
       </div>
     `;
   } else {
@@ -474,75 +444,24 @@ function renderPatchesAndApprovalBar() {
 
       let syncBadgeHtml = '';
       if (realReport && saveTag === 'SAVING') {
-        syncBadgeHtml = '<span class="patch-id-tag">同步服务端中...</span>';
+        syncBadgeHtml = '<span class="patch-id-tag">保存中</span>';
       } else if (realReport && saveTag === 'SAVED') {
-        syncBadgeHtml = '<span class="risk-summary-pill badge-pass">已同步后端库</span>';
+        syncBadgeHtml = '<span class="risk-summary-pill badge-pass">已保存</span>';
       }
 
       return `
         <article class="patch-card ${patch.staged && !patch.ignored ? 'staged' : ''} ${patch.ignored ? 'ignored' : ''}" data-patch-id="${escapeHtml(patch.patchId)}">
           <div class="patch-card-top">
-            <div>
+            <div style="flex: 1; min-width: 240px;">
               <div class="patch-meta-row">
-                <span class="patch-id-tag">${escapeHtml(patch.patchId)}</span>
                 <span class="risk-summary-pill ${sevClass}">${escapeHtml(patch.severityLabel)}</span>
                 <span class="patch-id-tag">${escapeHtml(patch.artifactType)}</span>
-                ${isEdited ? '<span class="risk-summary-pill badge-warn">已由人工微调</span>' : ''}
-                ${patch.ignored ? '<span class="patch-id-tag">已忽略</span>' : ''}
+                ${isEdited ? '<span class="risk-summary-pill badge-warn">已编辑</span>' : ''}
                 ${syncBadgeHtml}
               </div>
-              <h3 style="font-size: 16px; font-weight: 700;">${escapeHtml(patch.title)}</h3>
-              <p style="font-size: 13px; color: var(--ink-secondary); margin-top: 4px;">
-                作用范围：${escapeHtml(patch.impactScope)}
-              </p>
-              <p class="mono" style="font-size: 12px; color: var(--ink-muted); margin-top: 4px;">
-                目标位置：${escapeHtml(patch.targetFileOrLocation)}
-              </p>
-            </div>
-          </div>
-
-          <div>
-            <div class="patch-editor-label">
-              <label for="editor-${escapeHtml(patch.patchId)}">可直接编辑或复制的结构化补丁草稿：</label>
-              <span>${realReport ? '修改后自动同步服务端草稿表' : '参考样板支持浏览器内微调导出'}</span>
-            </div>
-            <textarea
-              id="editor-${escapeHtml(patch.patchId)}"
-              class="patch-textarea"
-              data-role="patch-editor"
-              data-patch-id="${escapeHtml(patch.patchId)}"
-              spellcheck="false"
-              ${patch.ignored ? 'disabled' : ''}
-            >${escapeHtml(patch.currentContent)}</textarea>
-          </div>
-
-          <div class="patch-card-footer">
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <button
-                type="button"
-                class="btn btn-sm"
-                data-action="copy-patch"
-                data-patch-id="${escapeHtml(patch.patchId)}"
-              >
-                复制单条补丁
-              </button>
-              <button
-                type="button"
-                class="btn btn-sm"
-                data-action="revert-patch"
-                data-patch-id="${escapeHtml(patch.patchId)}"
-                ${!isEdited ? 'disabled' : ''}
-              >
-                回退默认草稿
-              </button>
-              <button
-                type="button"
-                class="btn btn-sm"
-                data-action="toggle-ignore"
-                data-patch-id="${escapeHtml(patch.patchId)}"
-              >
-                ${patch.ignored ? '取消忽略' : '暂不处理此项'}
-              </button>
+              <h3 style="font-size: 15px; font-weight: 700;">${escapeHtml(patch.title)}</h3>
+              <p style="font-size: 12px; color: var(--ink-secondary); margin-top: 3px;">${escapeHtml(patch.impactScope)}</p>
+              <p class="mono" style="font-size: 11px; color: var(--ink-muted); margin-top: 2px;">${escapeHtml(patch.targetFileOrLocation)}</p>
             </div>
 
             <label class="stage-checkbox-label ${patch.staged && !patch.ignored ? 'checked' : ''}">
@@ -553,8 +472,48 @@ function renderPatchesAndApprovalBar() {
                 ${patch.staged && !patch.ignored ? 'checked' : ''}
                 ${patch.ignored ? 'disabled' : ''}
               />
-              <span>纳入底部确定性审批导出</span>
+              <span>纳入导出</span>
             </label>
+          </div>
+
+          <textarea
+            id="editor-${escapeHtml(patch.patchId)}"
+            aria-label="${escapeHtml(patch.title)} 补丁代码"
+            class="patch-textarea"
+            data-role="patch-editor"
+            data-patch-id="${escapeHtml(patch.patchId)}"
+            spellcheck="false"
+            ${patch.ignored ? 'disabled' : ''}
+          >${escapeHtml(patch.currentContent)}</textarea>
+
+          <div class="patch-card-footer">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <button
+                type="button"
+                class="btn btn-sm"
+                data-action="copy-patch"
+                data-patch-id="${escapeHtml(patch.patchId)}"
+              >
+                复制代码
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm"
+                data-action="revert-patch"
+                data-patch-id="${escapeHtml(patch.patchId)}"
+                ${!isEdited ? 'disabled' : ''}
+              >
+                重置
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm"
+                data-action="toggle-ignore"
+                data-patch-id="${escapeHtml(patch.patchId)}"
+              >
+                ${patch.ignored ? '恢复' : '忽略'}
+              </button>
+            </div>
           </div>
         </article>
       `;
@@ -564,10 +523,10 @@ function renderPatchesAndApprovalBar() {
   const activeStaged = patches.filter((p) => p.staged && !p.ignored);
   const editedStagedCount = activeStaged.filter((p) => p.currentContent !== p.defaultContent).length;
 
-  els.stagedCountBadge.textContent = `已勾选 ${activeStaged.length} / ${patches.length} 项补丁`;
+  els.stagedCountBadge.textContent = `已选 ${activeStaged.length} / ${patches.length} 项`;
   if (editedStagedCount > 0) {
     els.editedCountHint.hidden = false;
-    els.editedCountHint.textContent = `含 ${editedStagedCount} 项人工微调变更`;
+    els.editedCountHint.textContent = `含 ${editedStagedCount} 项编辑`;
   } else {
     els.editedCountHint.hidden = true;
   }
@@ -583,72 +542,56 @@ function renderGovernanceAuditSection() {
 
   els.auditKvGrid.innerHTML = `
     <div class="kv-cell">
-      <span class="kv-label">报告编号 (audit_id)</span>
+      <span class="kv-label">audit_id</span>
       <span class="kv-val">${escapeHtml(r.id)}</span>
     </div>
     <div class="kv-cell">
-      <span class="kv-label">运行追踪 ID (run_id)</span>
-      <span class="kv-val">${escapeHtml(trail.runId)}</span>
-    </div>
-    <div class="kv-cell">
-      <span class="kv-label">推理/分析引擎版本</span>
-      <span class="kv-val">${escapeHtml(trail.modelVersion)}</span>
-    </div>
-    <div class="kv-cell">
-      <span class="kv-label">确定性规则集版本</span>
+      <span class="kv-label">ruleset</span>
       <span class="kv-val">${escapeHtml(trail.rulesetVersion)}</span>
     </div>
-    <div class="kv-cell" style="grid-column: 1 / -1;">
-      <span class="kv-label">系统提示词模板哈希 (prompt_hash)</span>
-      <span class="kv-val">${escapeHtml(trail.promptHash)}</span>
-    </div>
     <div class="kv-cell">
-      <span class="kv-label">执行沙箱权限边界</span>
+      <span class="kv-label">sandbox</span>
       <span class="kv-val" style="color: var(--state-pass-ink);">${escapeHtml(trail.sandboxMode)}</span>
     </div>
     <div class="kv-cell">
-      <span class="kv-label">IPI 提示词注入门禁状态</span>
+      <span class="kv-label">ipi_guardrail</span>
       <span class="kv-val">${escapeHtml(trail.ipiGuardrailStatus)}</span>
     </div>
   `;
 
   if (!trail.toolCalls || trail.toolCalls.length === 0) {
-    els.auditToolcallsList.innerHTML = '<div class="trace-item">暂无请求流水</div>';
+    els.auditToolcallsList.innerHTML = '<div class="trace-item">暂无请求日志</div>';
   } else {
     els.auditToolcallsList.innerHTML = trail.toolCalls.map((call) => `
       <div class="trace-item">
         <div style="display: flex; justify-content: space-between; gap: 8px;">
           <span class="mono" style="font-weight: 700;">[${escapeHtml(call.method)}] ${call.status ? `HTTP ${call.status}` : 'SKIPPED'}</span>
-          <span class="mono" style="color: var(--ink-muted);">${escapeHtml((call.ts || '').slice(-12))} · ${call.durationMs} ms</span>
+          <span class="mono" style="color: var(--ink-muted);">${call.durationMs}ms</span>
         </div>
         <div class="mono" style="color: var(--ink-primary); word-break: break-all;">${escapeHtml(call.target)}</div>
-        <div class="mono" style="color: var(--ink-muted);">UA: ${escapeHtml(call.ua)}</div>
-        ${call.note ? `<div style="color: var(--state-warn-ink); font-weight: 600;">备注：${escapeHtml(call.note)}</div>` : ''}
+        ${call.note ? `<div style="color: var(--state-warn-ink);">${escapeHtml(call.note)}</div>` : ''}
       </div>
     `).join('');
   }
 
   if (!trail.approvals || trail.approvals.length === 0) {
     els.auditApprovalsList.innerHTML = `
-      <p style="font-size: 12px; color: var(--ink-muted);">
-        当前报告尚无正式审批记录。在「修复补丁与审批」功能页核对提交后，此处可查看回执并随时重下服务端归档快照。
-      </p>
+      <p style="font-size: 13px; color: var(--ink-muted);">尚无补丁导出记录。</p>
     `;
   } else {
     els.auditApprovalsList.innerHTML = trail.approvals.map((ap) => {
       const jsonUrl = buildServerExportUrl(r.id, ap.approvalId, 'json');
       const csvUrl = buildServerExportUrl(r.id, ap.approvalId, 'csv');
       return `
-        <div class="trace-item" style="border-top: 0; border-bottom: 1px solid var(--border-subtle); gap: 6px;">
+        <div class="trace-item">
           <div class="mono" style="font-weight: 700; color: var(--state-pass-ink);">
-            回执 ${escapeHtml(ap.approvalId)} · 签收 ${ap.approvedPatchCount} 项补丁
+            ${escapeHtml(ap.approvalId)} · ${ap.approvedPatchCount} 项补丁
           </div>
-          <div class="mono" style="color: var(--ink-secondary);">Idempotency-Key: ${escapeHtml(ap.idempotencyKey)}</div>
-          <div style="color: var(--ink-muted);">${escapeHtml(ap.approvedAt)} · 备注：${escapeHtml(ap.operatorNote || '无')}</div>
+          <div style="color: var(--ink-muted);">${escapeHtml((ap.approvedAt || '').slice(0, 19).replace('T', ' '))} · ${escapeHtml(ap.operatorNote || '无备注')}</div>
           ${realReport ? `
-            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px;">
-              <a href="${escapeHtml(jsonUrl)}" download class="btn btn-sm" style="text-decoration: none; min-height: 32px;">下载归档 .json</a>
-              <a href="${escapeHtml(csvUrl)}" download class="btn btn-sm" style="text-decoration: none; min-height: 32px;">下载归档 .csv</a>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
+              <a href="${escapeHtml(jsonUrl)}" download class="btn btn-sm" style="text-decoration: none;">下载 .json</a>
+              <a href="${escapeHtml(csvUrl)}" download class="btn btn-sm" style="text-decoration: none;">下载 .csv</a>
             </div>
           ` : ''}
         </div>
@@ -673,14 +616,16 @@ async function syncServerSideState() {
   const mode = getApiConfig().mode;
 
   if (mode === 'SANDBOX') {
-    els.backendHealthPill.textContent = '只读沙箱探测 · 当前为离线演示模式';
+    els.backendHealthPill.textContent = '离线沙箱';
+    els.backendHealthPill.classList.remove('online');
     state.historyItems = [];
     renderReportSwitcherAndNavMeta();
     return;
   }
 
   if (health.online) {
-    els.backendHealthPill.textContent = `只读沙箱探测 · FastAPI 在线 (${health.rulesetVersion || 'v1.4'})`;
+    els.backendHealthPill.textContent = '在线实测';
+    els.backendHealthPill.classList.add('online');
 
     const [histRes, policyRes, alertsRes] = await Promise.all([
       listAuditHistory(1, 20).catch(() => ({ data: [] })),
@@ -703,7 +648,8 @@ async function syncServerSideState() {
 
     renderAll();
   } else {
-    els.backendHealthPill.textContent = '后端服务未连接（可在「静默巡检与审计」切换离线沙箱）';
+    els.backendHealthPill.textContent = '未连接后端';
+    els.backendHealthPill.classList.remove('online');
   }
 }
 
@@ -714,8 +660,8 @@ async function runStorefrontAuditFlow(domain, platform) {
   els.scanSubmitBtn.disabled = true;
   els.scanErrorMsg.hidden = true;
   els.scanProgressSection.hidden = false;
-  els.scanProgressHeading.textContent = `正在只读采样 ${domain} (${platform})...`;
-  els.tabPanels.OVERVIEW.style.opacity = '0.42';
+  els.scanProgressHeading.textContent = `正在诊断 ${domain}...`;
+  els.tabPanels.OVERVIEW.style.opacity = '0.45';
 
   const steps = [...els.stageStepper.querySelectorAll('.stage-step')];
   steps.forEach((el, idx) => {
@@ -726,7 +672,7 @@ async function runStorefrontAuditFlow(domain, platform) {
   const startTs = performance.now();
   const elapsedTimer = setInterval(() => {
     const sec = ((performance.now() - startTs) / 1000).toFixed(1);
-    els.scanElapsedBadge.textContent = `已耗时 ${sec}s`;
+    els.scanElapsedBadge.textContent = `${sec}s`;
   }, 150);
 
   const markStage = (stageCode) => {
@@ -764,11 +710,11 @@ async function runStorefrontAuditFlow(domain, platform) {
     }
 
     renderAll();
-    showToast(`已完成 ${report.domain} 实测体检（综合得分 ${report.overallScore}/100）`);
+    showToast(`${report.domain} 诊断完成（${report.overallScore}分）`);
   } catch (err) {
     let hint = err.message || '请求失败';
     if (err.details?.reason === 'NON_PUBLIC_DNS') {
-      hint += '（当前本机 DNS/代理返回了保留地址；请访问 Render 在线地址直连抓取，或在「静默巡检与审计」切换离线沙箱。）';
+      hint += '（本机代理返回了保留地址，请使用在线版或在巡检设置中切换离线沙箱）';
     }
     els.scanErrorMsg.textContent = hint;
     els.scanErrorMsg.hidden = false;
@@ -803,13 +749,13 @@ async function openApprovalDialog() {
   els.approvalDialogList.innerHTML = staged.map((p) => {
     const edited = p.currentContent !== p.defaultContent;
     return `
-      <div style="padding: 12px; border: 1px solid var(--border-hairline); border-radius: 8px; background: var(--bg-subtle);">
+      <div style="padding: 10px 12px; border: 1px solid var(--border-hairline); border-radius: 8px; background: var(--bg-subtle);">
         <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center;">
-          <strong style="font-size: 13px;">[${escapeHtml(p.patchId)}] ${escapeHtml(p.title)}</strong>
-          <span class="patch-id-tag">${edited ? '含人工微调' : '默认草稿'}</span>
+          <strong style="font-size: 13px;">${escapeHtml(p.title)}</strong>
+          <span class="patch-id-tag">${edited ? '已编辑' : escapeHtml(p.artifactType)}</span>
         </div>
-        <div class="mono" style="font-size: 11px; color: var(--ink-muted); margin-top: 4px;">
-          目标位置：${escapeHtml(p.targetFileOrLocation)}
+        <div class="mono" style="font-size: 11px; color: var(--ink-muted); margin-top: 2px;">
+          ${escapeHtml(p.targetFileOrLocation)}
         </div>
       </div>
     `;
@@ -882,9 +828,9 @@ async function handleConfirmApprovalAndExport(exportType) {
 
     renderAll();
     els.approvalDialog.close();
-    showToast(`审批已签收（回执 ${receipt.approvalId}），补丁导出完成`);
+    showToast(`已导出 ${staged.length} 项补丁`);
   } catch (err) {
-    els.approvalDialogError.textContent = `审批提交失败：${err.message || '请检查网络连接'}`;
+    els.approvalDialogError.textContent = `导出失败：${err.message || '请检查网络连接'}`;
     els.approvalDialogError.hidden = false;
   } finally {
     els.exportCsvOnlyBtn.disabled = false;
@@ -893,7 +839,6 @@ async function handleConfirmApprovalAndExport(exportType) {
 }
 
 function bindEvents() {
-  // 顶部功能导航栏点击与方向键无障碍切换
   els.tabButtons.forEach((btn, idx) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     btn.addEventListener('keydown', (e) => {
@@ -916,7 +861,6 @@ function bindEvents() {
     }
   });
 
-  els.gotoComparisonBtn.addEventListener('click', () => switchTab('COMPARISON'));
   els.gotoPatchesBtn.addEventListener('click', () => {
     state.activeDimensionFilter = 'ALL';
     renderPatchesAndApprovalBar();
@@ -929,10 +873,9 @@ function bindEvents() {
     const mode = els.apiModeSelect.value;
     saveApiConfig({ ...getApiConfig(), mode });
     await syncServerSideState();
-    showToast(`已切换接口模式：${els.apiModeSelect.options[els.apiModeSelect.selectedIndex].text}`);
+    showToast(`已切换：${els.apiModeSelect.options[els.apiModeSelect.selectedIndex].text}`);
   });
 
-  // 一体化报告切换器（合并真实历史记录 + 内置参考样板）
   els.reportSwitcherSelect.addEventListener('change', async () => {
     const val = els.reportSwitcherSelect.value;
     if (!val) return;
@@ -948,7 +891,6 @@ function bindEvents() {
       els.platformSelect.value = preset.platform;
       els.scanErrorMsg.hidden = true;
       renderAll();
-      showToast(`已切换至参考样板：${preset.domain}`);
     } else if (val.startsWith('real:')) {
       const aid = val.slice(5);
       try {
@@ -962,9 +904,8 @@ function bindEvents() {
         els.platformSelect.value = detail.platform;
         els.scanErrorMsg.hidden = true;
         renderAll();
-        showToast(`已载入实测报告：${detail.domain} (${detail.overallScore}分)`);
       } catch (err) {
-        showToast(`读取报告失败：${err.message}`);
+        showToast(`读取失败：${err.message}`);
       }
     }
   });
@@ -993,7 +934,6 @@ function bindEvents() {
     runStorefrontAuditFlow(check.normalizedDomain, els.platformSelect.value);
   });
 
-  // 在总览主页点击任意维度，直接跳转到「修复补丁与审批」页并锁定该维度
   els.dimensionList.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-dim-key]');
     if (!btn) return;
@@ -1038,7 +978,7 @@ function bindEvents() {
     const activeStaged = state.currentReport.patches.filter((p) => p.staged && !p.ignored);
     const editedCount = activeStaged.filter((p) => p.currentContent !== p.defaultContent).length;
     els.editedCountHint.hidden = editedCount === 0;
-    els.editedCountHint.textContent = `含 ${editedCount} 项人工微调变更`;
+    els.editedCountHint.textContent = `含 ${editedCount} 项编辑`;
 
     if (isRealServerReport()) {
       const auditId = state.currentReport.id;
@@ -1080,9 +1020,9 @@ function bindEvents() {
     if (action === 'copy-patch') {
       try {
         await navigator.clipboard.writeText(patch.currentContent);
-        showToast(`已复制 ${patch.patchId} 补丁代码到剪贴板`);
+        showToast('已复制到剪贴板');
       } catch {
-        showToast('当前剪贴板受限，可直接全选文本框复制');
+        showToast('请手动全选复制');
       }
     } else if (action === 'revert-patch') {
       if (isRealServerReport()) {
@@ -1091,14 +1031,14 @@ function bindEvents() {
           if (updated) Object.assign(patch, updated);
           state.patchSaveStatus[patch.patchId] = 'SAVED';
         } catch (err) {
-          showToast(`回退失败：${err.message}`);
+          showToast(`重置失败：${err.message}`);
           return;
         }
       } else {
         patch.currentContent = patch.defaultContent;
       }
       renderPatchesAndApprovalBar();
-      showToast(`已将 ${patch.patchId} 恢复为默认草稿`);
+      showToast('已恢复默认内容');
     } else if (action === 'toggle-ignore') {
       const nextIgnored = !patch.ignored;
       const nextStaged = nextIgnored ? false : patch.staged;
@@ -1111,7 +1051,7 @@ function bindEvents() {
           if (updated) Object.assign(patch, updated);
           state.patchSaveStatus[patch.patchId] = 'SAVED';
         } catch (err) {
-          showToast(`状态更新失败：${err.message}`);
+          showToast(`更新失败：${err.message}`);
           return;
         }
       } else {
@@ -1136,7 +1076,7 @@ function bindEvents() {
         state.patchSaveStatus[patch.patchId] = 'SAVED';
       } catch (err) {
         checkbox.checked = !checkbox.checked;
-        showToast(`勾选同步失败：${err.message}`);
+        showToast(`同步失败：${err.message}`);
         return;
       }
     } else {
@@ -1155,11 +1095,9 @@ function bindEvents() {
       const saved = await updatePatrolPolicy(nextPolicy);
       state.patrolPolicy = saved || nextPolicy;
       renderPatrolSummaryUI();
-      showToast(state.patrolPolicy.enabled
-        ? '已同步保存服务端后台静默巡检策略'
-        : '已在服务端关闭后台静默巡检');
+      showToast('巡检设置已保存');
     } catch (err) {
-      showToast(`巡检策略保存失败：${err.message}`);
+      showToast(`保存失败：${err.message}`);
     }
   });
 
@@ -1182,7 +1120,7 @@ function bindEvents() {
       });
     }
     renderPatchesAndApprovalBar();
-    showToast('已全选所有修复补丁');
+    showToast('已全选补丁');
   });
 
   els.reviewAndApproveBtn.addEventListener('click', openApprovalDialog);
