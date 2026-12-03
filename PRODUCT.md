@@ -1,4 +1,4 @@
-# Product Context: 独立站 Agent 可读性与接入体检官 (P005)
+# Product Context: E-commercial experience improver
 
 ## 1. 产品定位与目标用户
 面向出海 Shopify 与 WooCommerce 中小独立站卖家、DTC 品牌独立站负责人及电商代运营机构。在新品上架、改版主题或黑五网一大促前，自动模拟主流购物 Agent（Meta Muse、ChatGPT、Grok、Google）逛店与试下单路径，定位商品参数缺失、WAF 反爬误杀、结账断点与退换条款模糊问题，并生成可直接导出的结构化补丁清单。

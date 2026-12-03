@@ -1,4 +1,4 @@
-# Design System: P005 独立站 Agent 可读性与接入体检官 (JD Red-White Edition)
+# Design System: E-commercial experience improver (JD Red-White Edition)
 
 ## 1. Visual Theme & Atmosphere
 高密度、强秩序感的电商商家诊断工作台，融合京东主站红白高辨识度检索条与京麦商家后台的高效数据排布。整体氛围干净、果断、零废话，如同大促作战室里的商品质检仪表台：浅瓷灰底板（`#F5F6F8`）托起纯白结构化面片（`#FFFFFF`），1px 精密结构分割线替代浮夸投影，唯一的视觉重心落在克制校色后的京东深绯红（`#C82219`）上，用来驱动体检主入口、致命拦截警示与底部确定性审批动作。

@@ -1,51 +1,207 @@
-# P005 独立站 Agent 可读性与接入体检官 (Agent-Ready Storefront Auditor)
+<div align="center">
 
-面向出海 Shopify 与 WooCommerce 独立站卖家的购物 Agent 可读性诊断与结构化补丁审批工作台。前端采用京东零售/京麦商家工作台红白秩序风格，后端基于 FastAPI + SQLAlchemy 实现只读公开页面采样、SSRF 纵深防护、间接提示词注入（IPI）清洗、四维确定性评分、实时 SSE 阶段推送与原子幂等审批归档。
+<img src="./docs/assets/brand-mark.svg" alt="E-commercial experience improver" width="56" height="56" />
 
-## 一、核心能力
+# E-commercial experience improver
 
-1. **只读真实采样与四维确定性评分**：按每站 `0.5s` 节流间隔只读检查目标独立站 `robots.txt`、`/.well-known/acp.json`、公开商品目录（Shopify `/products.json` 或 WooCommerce Store API）、商品页 JSON-LD 与退换政策页，从「可访问性与防误杀（30%）」「商品结构化完整度（30%）」「结账与协议就绪度（20%）」「售后与防误买条款清晰度（20%）」四个硬维度计算得分。
-2. **多购物 Agent 意图召回仿真与双栏对照**：对比抽样商品页可见证据与 Meta Muse、ChatGPT Shopping、Grok Commerce、Google Shopping Agent 实际解析到的结构化字段，直观定位图片锁死参数、403 WAF 拦截与退换政策缺失，并支持一键预览应用结构化补丁后的草稿效果。
-3. **间接提示词注入（IPI）清洗门禁**：剥离隐藏样式节点、零宽字符、脚本与注释，拦截页面或评论中的提示词注入载荷并生成安全修复卡，全量原始 HTML 不进入模型上下文。
-4. **可编辑补丁草稿与确定性人工审批归档**：支持在线微调补丁并实时同步后端数据库（`PATCH /api/v1/audits/{id}/patches/{pid}`），底部确定性审批条签收后生成不可篡改的服务端归档快照（`.json` / `.csv`）及 Shopify 商品 Metafields CSV。
-5. **后台静默巡检与告警记录**：支持配置按周/按日定时巡检及验签接收 Shopify `products/update` Webhook，跌破分数阈值或新增 403 拦截时记入巡检告警表。
+**Read-only AI shopping agent readiness scorer and structured patch generator for Shopify and WooCommerce storefronts.**
 
-## 二、本地全栈一键试运行
+[![Release](https://img.shields.io/badge/release-v1.0.0-C82219?style=flat-square)](https://github.com/2379268088-hue/e-commercial-experience-improver/releases)
+[![Live Demo](https://img.shields.io/badge/demo-online-146C43?style=flat-square)](https://e-commercial-experience-improver.onrender.com)
+[![CI](https://github.com/2379268088-hue/e-commercial-experience-improver/actions/workflows/ci.yml/badge.svg)](https://github.com/2379268088-hue/e-commercial-experience-improver/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.12%2B-2563EB?style=flat-square)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square)](https://fastapi.tiangolo.com/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-4E535E?style=flat-square)](./LICENSE)
 
-环境要求：Python `>= 3.12` 与 `uv`。
+**English** · [简体中文](./README.zh-CN.md) · [Live Demo](https://e-commercial-experience-improver.onrender.com) · [Quick Start](#quick-start) · [Scoring Model](#scoring-model) · [API Docs](#api-reference) · [Contributing](./CONTRIBUTING.md)
+
+</div>
+
+---
+
+<p align="center">
+  <img src="./docs/assets/overview.png" alt="E-commercial experience improver overview workbench" width="100%" />
+</p>
+
+<details>
+<summary><strong>More Interface Views (Page vs. Agent JSON-LD Comparison & Patch Workbench)</strong></summary>
+<br />
+<p align="center">
+  <img src="./docs/assets/comparison.png" alt="Side-by-side visible product page vs parsed JSON-LD view" width="100%" />
+</p>
+<p align="center">
+  <img src="./docs/assets/patches.png" alt="Editable structured patch workbench and export bar" width="100%" />
+</p>
+</details>
+
+---
+
+## Overview
+
+AI shopping agents (`Meta Muse`, `ChatGPT Shopping`, `Grok Commerce`, `Google Shopping Agent`) evaluate online stores differently from human shoppers and classic search crawlers. A product page that looks visually complete in a browser frequently drops out of agent recommendations for three reasons:
+
+1. **Overbroad WAF & Bot Rules**: Blanket anti-bot rules return `HTTP 403` challenges to legitimate shopping agent user-agents and unverified Web Bot Auth requests.
+2. **Unstructured Product Specs**: Sizing charts, waterproof ratings, voltage specs, materials, and variant stock counts sit inside raster images or custom HTML blocks without `Schema.org` (`Product` / `ProductGroup`) `JSON-LD`.
+3. **Missing Checkout & Return Metadata**: Absent `/.well-known/acp.json` manifests and unstructured return pages prevent agents from verifying free-return windows or shipping eligibility.
+
+**E-commercial experience improver** runs a polite, strictly read-only inspection against public Shopify and WooCommerce storefronts, simulates how four major shopping agent profiles parse your catalog, computes a deterministic `0-100` readiness score, and generates copy-ready structured patches (`JSON-LD`, Cloudflare Web Bot Auth rules, ACP manifests, and Shopify Metafields `.csv` files) for human review.
+
+## Key Capabilities
+
+- **4-Agent Recall Simulation**: Probes public product pages across `Meta Muse`, `ChatGPT Shopping`, `Grok Commerce`, and `Google Shopping Agent`, reporting HTTP status codes, response latency, and extracted field ratios.
+- **Deterministic 100-Point Scoring**: Calculates repeatable scores directly from observed HTTP headers, `robots.txt` rules, catalogue APIs, and `JSON-LD` coverage. Optional LLM providers only draft human-readable review notes and never alter numeric scores.
+- **Side-by-Side Storefront vs. Agent Diff**: Contrasts visible product page evidence against the exact `JSON-LD` tree extracted by agents, with instant Before / After patch preview.
+- **Human-in-the-Loop Patch Export**: Produces editable `JSON-LD` blocks, WAF allowlist expressions, protocol manifests, prompt-injection sanitizers, and formula-escaped Shopify `.csv` bundles. Zero changes write back to live stores automatically.
+- **Silent Patrol & Signed Webhooks**: Supports scheduled re-scans and HMAC-verified Shopify `products/update` webhooks, recording alerts when scores drop below your threshold or new `HTTP 403` blocks appear.
+- **Zero-Build Full-Stack Architecture**: FastAPI serves both the `/api/v1` REST + SSE streaming backend and a lightweight native ES module workbench (`public/`) from a single process.
+
+## Quick Start
+
+### 1. Run Locally with `uv` (Recommended)
+
+Requires Python `3.12+` and [`uv`](https://docs.astral.sh/uv/).
 
 ```bash
-./p005-backend/start.sh
+git clone https://github.com/2379268088-hue/e-commercial-experience-improver.git
+cd e-commercial-experience-improver/backend
+./start.sh
 ```
 
-启动后直接访问 `http://127.0.0.1:8000`（单进程同时托管前端工作台与 `/api/v1` 接口，FastAPI 交互文档位于 `http://127.0.0.1:8000/docs`）。
+Open `http://127.0.0.1:8000` in your browser. Interactive Swagger docs are available at `http://127.0.0.1:8000/docs`.
 
-运行后端回归与前后端契约测试：
+### 2. Run with Standard `pip`
 
 ```bash
-cd p005-backend
+git clone https://github.com/2379268088-hue/e-commercial-experience-improver.git
+cd e-commercial-experience-improver
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r backend/requirements.txt
+cd backend && mkdir -p data
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+### 3. Run with Docker
+
+```bash
+docker build -t e-commercial-experience-improver .
+docker run --rm -p 8000:8000 e-commercial-experience-improver
+```
+
+### 4. Deploy to Render
+
+This repository ships with [`render.yaml`](./render.yaml) for one-step Render Blueprint deployment:
+
+- **Build Command**: `pip install --upgrade pip && pip install -r backend/requirements.txt`
+- **Start Command**: `cd backend && mkdir -p data && uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1`
+- **Health Check Path**: `/api/v1/health`
+
+## Scoring Model
+
+Each audit samples up to `50` public SKUs within a bounded time budget and evaluates four weighted dimensions (`ecei-rules-v1.4.0`):
+
+| Dimension | Weight | Evaluated Signals |
+| :--- | :---: | :--- |
+| **Accessibility** | `30%` | Per-agent `robots.txt` permission (`25%`), product page HTTP reachability without WAF challenge (`65%`), and Web Bot Auth signature negotiation headers (`10%`). |
+| **Structured Data** | `30%` | `Product` / `ProductGroup` `JSON-LD` presence and 7-field completeness (`name`, `sku`, `price`, `priceCurrency`, `availability`, `material`/`size`, `gtin`), penalized when multi-image detail sections lack readable spec tables. |
+| **Checkout Protocol** | `20%` | Valid `/.well-known/acp.json` discovery manifest (`50%`), express checkout signals such as Shop Pay (`30%`), and absence of full-screen modal blockers (`20%`). |
+| **Return Policy** | `20%` | Public return policy reachability plus structured `MerchantReturnPolicy` fields (`merchantReturnDays`, `returnFees`, `applicableCountry`). |
+
+## Safety & Isolation Guardrails
+
+- **SSRF & DNS Rebinding Protection**: Validates `http`/`https` schemes and standard ports (`80`/`443`), resolves all DNS records prior to connection, rejects private/loopback/reserved CIDR blocks, and pins the verified public IP per hop while preserving `Host` and TLS SNI.
+- **Polite Read-Only Crawling**: Sends `GET` requests only, honors `robots.txt`, paces requests at `>= 0.5s` per store across the process, and never submits forms, carts, or payments.
+- **Indirect Prompt Injection (IPI) Filtering**: Strips hidden DOM nodes (`display:none`, `visibility:hidden`, `opacity:0`, comments, scripts) and flags prompt-override strings before optional model calls.
+- **CSV Formula Injection Protection**: Prefixes cells starting with `=`, `+`, `-`, `@`, tab, or CR/LF with `'` in all exported `.csv` files.
+
+> **Local Proxy / Fake-IP Note**: If your local machine runs a TUN proxy (such as Clash Fake-IP) that resolves domains into reserved `198.18.0.0/15` addresses, the SSRF guard will reject the target with `422 INVALID_TARGET_DOMAIN` (`NON_PUBLIC_DNS`). Use a direct public DNS environment, deploy on cloud hosting, or switch to **Offline Sandbox** under `Patrol Settings -> Advanced Data Source`.
+
+## API Reference
+
+All endpoints are prefixed with `/api/v1`. Mutating audit and approval endpoints require an `Idempotency-Key` header.
+
+| Method & Path | Description |
+| :--- | :--- |
+| `GET /api/v1/health` | Service liveness and active `rulesetVersion`. |
+| `POST /api/v1/audits` | Run a read-only storefront audit (`Idempotency-Key` required). |
+| `GET /api/v1/audits` | Paginated list of completed real-world audits (`page`, `pageSize`). |
+| `GET /api/v1/audits/{id}` | Retrieve full audit report, parsed SKU views, patches, and request trace. |
+| `GET /api/v1/audits/{id}/events` | Server-Sent Events (SSE) 4-stage live progress stream with `Last-Event-ID` replay. |
+| `PATCH /api/v1/audits/{id}/patches/{patchId}` | Save inline patch edits, stage/ignore state, or revert to default content. |
+| `POST /api/v1/audits/{id}/approvals` | Record human approval snapshot and generate immutable export receipt (`Idempotency-Key` required). |
+| `GET /api/v1/audits/{id}/exports/{approvalId}.{json\|csv}` | Download archived patch bundle in `.json` or Shopify `.csv` format. |
+| `GET / PUT /api/v1/patrol-policies` | Read or update scheduled patrol cadence and score alert threshold. |
+| `GET /api/v1/patrol-alerts` | List recent score regression or new `HTTP 403` patrol alerts. |
+| `POST /api/v1/webhooks/shopify/products-update` | Receive HMAC-SHA256 verified Shopify product update webhooks. |
+
+Quick CLI check:
+
+```bash
+curl -s http://127.0.0.1:8000/api/v1/health | python3 -m json.tool
+```
+
+## Configuration
+
+Copy `backend/.env.example` to `backend/.env` to customize optional settings. No API keys are required for full deterministic operation.
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | `sqlite:///./data/ece_improver.sqlite3` | SQLAlchemy database URL (supports `postgresql+psycopg://...`). |
+| `LLM_PROVIDER` | `openai` | Optional explanation model provider (`openai` or `anthropic`). |
+| `LLM_API_KEY` | *(unset)* | API key for optional natural-language query & review note drafting. |
+| `LLM_MODEL` | *(unset)* | Model identifier when `LLM_API_KEY` is enabled. |
+| `LLM_BASE_URL` | Provider default | Custom OpenAI/Anthropic-compatible base URL. |
+| `SHOPIFY_WEBHOOK_SECRET` | *(unset)* | Shared secret used to verify `X-Shopify-Hmac-Sha256` signatures. |
+| `SHOPIFY_WEBHOOK_SHOP_DOMAIN` | Auto-bound if single store | Enrolled `*.myshopify.com` domain bound to webhook deliveries. |
+| `SHOPIFY_STOREFRONT_DOMAIN` | Same as shop domain | Public custom domain mapped to the enrolled Shopify store. |
+
+## Repository Layout
+
+```text
+e-commercial-experience-improver/
+├── .github/                  # GitHub Actions CI & Issue/PR templates
+├── backend/                  # FastAPI service & deterministic scoring engine
+│   ├── app/
+│   │   ├── main.py           # HTTP routes, SSE stream, webhooks & static mount
+│   │   ├── network.py        # SSRF guard, DNS pinning & per-site rate limiter
+│   │   ├── scanner.py        # Read-only Shopify/WooCommerce & robots.txt collector
+│   │   ├── extract.py        # JSON-LD parser & IPI hidden-text sanitizer
+│   │   ├── service.py        # 4-dimension deterministic scoring rules
+│   │   ├── analysis.py       # Buyer intent simulation & structured patch templates
+│   │   ├── patrol.py         # Scheduled background patrol worker
+│   │   ├── store.py          # SQLite / PostgreSQL persistence & idempotency locks
+│   │   └── types.py          # Strict Pydantic v2 wire schemas
+│   ├── tests/                # 36 offline pytest cases + Node ES module contract test
+│   ├── pyproject.toml
+│   ├── requirements.txt
+│   └── start.sh
+├── docs/assets/              # Brand mark & product UI screenshots
+├── public/                   # Zero-build ES module merchant workbench
+│   ├── index.html
+│   ├── styles/               # Semantic design tokens & responsive layout
+│   └── src/                  # API client, state controller & CSV/JSON exporters
+├── DESIGN.md                 # UI design system specification
+├── Dockerfile                # Production container definition
+├── render.yaml               # Render cloud deployment blueprint
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── CHANGELOG.md
+└── LICENSE
+```
+
+## Testing
+
+Run the complete offline test suite (36 backend unit/contract tests plus a real HTTP round-trip from the browser ES module client):
+
+```bash
+cd backend
 uv run --locked pytest -q
 PYTHONPATH=. uv run --locked python tests/check_frontend.py
 ```
 
-## 三、Render 云端一键部署
+## Contributing
 
-仓库根目录已内置 [render.yaml](./render.yaml) Blueprint 与 [Dockerfile](./Dockerfile)：
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) before submitting changes, and check [SECURITY.md](./SECURITY.md) for vulnerability reporting guidelines.
 
-1. 登录 Render Dashboard，点击 **New -> Blueprint**（或 **New -> Web Service**），连接本 GitHub 仓库。
-2. Render 将自动识别根目录 `render.yaml`：
-   - **Runtime**: `Python 3` (`PYTHON_VERSION=3.12.8`)
-   - **Build Command**: `pip install --upgrade pip && pip install -r p005-backend/requirements.txt`
-   - **Start Command**: `cd p005-backend && mkdir -p data && uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1`
-   - **Health Check Path**: `/api/v1/health`
-3. 可选环境变量（不填默认使用内置确定性模板引擎与本地 SQLite）：
-   - `DATABASE_URL`：如需持久化数据库可绑定 Render PostgreSQL（`postgresql+psycopg://...`，需在依赖中包含 `psycopg[binary]`）
-   - `LLM_PROVIDER` / `LLM_API_KEY` / `LLM_MODEL` / `LLM_BASE_URL`：启用外部大模型语义裁决与补丁润色
-   - `SHOPIFY_WEBHOOK_SECRET` / `SHOPIFY_WEBHOOK_SHOP_DOMAIN`：启用 Shopify 商品更新 Webhook 验签触发
+## License
 
-## 四、目录结构
-
-- `public/`：京东红白风格前端商家诊断工作台（原生 ES Modules，零前端打包依赖）
-- `p005-backend/`：FastAPI 后端服务、只读采集器、确定性评分器、SQLite/PostgreSQL 存储与 `pytest` 回归测试集
-- `render.yaml` / `Dockerfile`：Render 云端部署配置
-- `DESIGN.md` / `PRODUCT.md`：语义设计系统与产品规范文档
+Released under the [MIT License](./LICENSE).

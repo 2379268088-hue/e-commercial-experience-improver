@@ -1,5 +1,5 @@
-// P005 独立站 Agent 可读性与接入体检官 — 零外部依赖本地服务器 & 契约镜像 Mock API (Node v22+)
-// 用法：/Users/zhangzerui/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node server.mjs
+// E-commercial experience improver — Zero-Dependency Local Dev & Contract Mock Server (Node v22+)
+// Usage: node server.mjs
 
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -91,8 +91,8 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/v1/health' && req.method === 'GET') {
     sendJson(res, 200, {
       status: 'ok',
-      service: 'p005-agent-storefront-auditor-mock',
-      rulesetVersion: 'p005-det-rules-v1.4.0'
+      service: 'e-commercial-experience-improver-mock',
+      rulesetVersion: 'ecei-rules-v1.4.0'
     });
     return;
   }
@@ -264,5 +264,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`[P005 MVP Workbench] Listening on http://${HOST}:${PORT}`);
+  console.log(`[E-commercial experience improver] Listening on http://${HOST}:${PORT}`);
 });
