@@ -8,7 +8,7 @@
 
 # E-commercial experience improver
 
-**面向 Shopify 与 WooCommerce 独立站的只读 AI 购物智能体可读性评分与结构化补丁工作台。**
+**面向 Shopify 与 WooCommerce 独立站的只读 AI 购物智能体可读性评分、多轮自主寻路与多模态补丁工作台。**
 
 [![Release](https://img.shields.io/badge/release-v1.0.0-C82219?style=flat-square)](https://github.com/2379268088-hue/e-commercial-experience-improver/releases)
 [![Live Demo](https://img.shields.io/badge/live_demo-online-146C43?style=flat-square)](https://e-commercial-experience-improver.onrender.com)
@@ -186,7 +186,8 @@
 - **商户工作台（`public/src/`）**：零第三方前端框架依赖的原生 ES Module 单页应用（`app.js`、`api/client.js`、`utils/exporters.js`），通过幂等 REST 请求与 `EventSource` 订阅四阶段体检进度。
 - **FastAPI 网关（`backend/app/main.py`）**：统一校验写操作 `Idempotency-Key` 幂等锁，支持带 `Last-Event-ID` 断点重放的 SSE 事件流，验证 `X-Shopify-Hmac-Sha256` 签名 Webhook，并托管前端静态资源。
 - **体检编排器（`backend/app/service.py`）**：以有界并发（`Semaphore(4)`、单次 `170s` 总时限）串联采集、确定性评分、采购模拟与补丁合成，持久化完整的请求追踪审计链。
-- **SSRF 防护与礼貌采集器（`backend/app/network.py`、`backend/app/scanner.py`）**：预先解析并核验公网 DNS、逐跳锁定已验证公网 IP、按站点维持 `>= 0.5s` 请求间隔，遵循 `Protego` `robots.txt` 规则读取 `/products.json`（Shopify）或 `/wp-json/wc/store/v1/products`（WooCommerce），最多抽样 `50` 个公开 SKU。
+- **自主寻路与多模态读图智能体（`backend/app/agent.py`）**：配置 `LLM_API_KEY`（如 `claude-sonnet-5-5`）后，自动开启最多 5 轮的有状态 ReAct 工具调用循环（`list_store_links`、`fetch_store_page`、`inspect_product_image`、`submit_agent_findings`），自主定位非标 FAQ/退换政策页、发现隐藏商品链接，并通过多模态视觉接口读取商品详情图中的材质与尺码参数填入补丁草稿，同时严格保持数值评分零漂移。
+- **SSRF 防护与礼貌采集器（`backend/app/network.py`、`backend/app/scanner.py`）**：预先核验公网 DNS（本机开启 TUN 代理返回 `198.18.0.0/15` Fake-IP 时自动通过 `1.1.1.1` DoH 获取并校验真实公网 IP）、逐跳锁定已验证公网地址、按站点维持 `>= 0.5s` 请求间隔，遵循 `Protego` `robots.txt` 规则读取 `/products.json`（Shopify）或 `/wp-json/wc/store/v1/products`（WooCommerce），最多抽样 `50` 个公开 SKU。
 - **JSON-LD 提取与注入清洗器（`backend/app/extract.py`）**：解析 `Product`、`ProductGroup`、`Offer` 与 `MerchantReturnPolicy` 图谱，同时剥离隐藏 DOM 节点并拦截间接提示词注入文本。
 - **采购模拟与补丁合成器（`backend/app/analysis.py`）**：基于各智能体身份实际读到的页面证据判定召回结果，生成确定性补丁草稿；配置可选大模型时仅补充自然语言审阅提示，不改变任何分值。
 
@@ -293,7 +294,7 @@ analog-starter-kit,Analog Starter Kit,Solid American Walnut,Standard
 - **常量时间 Webhook 验签**：使用 `hmac.compare_digest` 校验 `X-Shopify-Hmac-Sha256` 签名及绑定店铺域名后才入队复测任务。
 - **表格公式注入防护**：所有导出的 `.csv` 文件统一写入 UTF-8 BOM 头，并对以 `=`、`+`、`−`、`@`、制表符或换行符开头的单元格前置 `'` 转义。
 
-> **本地 TUN 代理 / Fake-IP 环境提示**：若本机开启了 Clash / Surge 等代理软件的 Fake-IP 模式（会将域名解析到 `198.18.0.0/15` 保留网段），SSRF 守卫会返回 `422 INVALID_TARGET_DOMAIN`（`NON_PUBLIC_DNS`）。请切换为直连公网 DNS、直接访问[线上演示站点](https://e-commercial-experience-improver.onrender.com)，或在工作台「巡检设置 -> 高级数据源」中切至**离线沙箱**体验完整流程。
+> **本地 TUN 代理 / Fake-IP 自动兼容**：当本机开启 Clash / Surge 等代理软件的 Fake-IP 模式（域名被映射至 `198.18.0.0/15` 网段）时，`network.py` 会自动向 `1.1.1.1` DoH 查询并严格核验目标域名的真实公网 `A`/`AAAA` 记录后再建立绑定连接，无需手动关闭系统代理；指向内网或回环地址的域名仍会被严格拦截（`422 INVALID_TARGET_DOMAIN`）。
 
 ---
 
@@ -405,11 +406,12 @@ e-commercial-experience-improver/
 │   │   ├── scanner.py        # Shopify/WooCommerce 与 robots.txt 采集及四维计分
 │   │   ├── extract.py        # Schema.org JSON-LD 提取与隐藏注入节点清洗
 │   │   ├── service.py        # 有界并发体检编排与审计链记录
+│   │   ├── agent.py          # 有状态多轮 ReAct 寻路与多模态商品图规格提取智能体
 │   │   ├── analysis.py       # 采购意图模拟、五类补丁合成与 CSV 转义
 │   │   ├── patrol.py         # 后台定时巡检与退化告警任务
 │   │   ├── store.py          # SQLite / PostgreSQL 持久化与幂等锁
 │   │   └── types.py          # Pydantic v2 严格契约定义（ecei-rules-v1.4.0）
-│   ├── tests/                # 36 项离线单元测试 + 前端 ES Module 联调契约检查
+│   ├── tests/                # 40 项离线单元测试 + 前端 ES Module 联调契约检查
 │   ├── pyproject.toml
 │   ├── requirements.txt
 │   └── start.sh

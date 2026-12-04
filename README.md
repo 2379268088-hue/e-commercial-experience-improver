@@ -8,7 +8,7 @@
 
 # E-commercial experience improver
 
-**Read-only AI shopping agent readiness scorer and structured patch workbench for Shopify and WooCommerce storefronts.**
+**Read-only AI shopping agent readiness scorer, autonomous storefront explorer, and multimodal patch workbench for Shopify and WooCommerce.**
 
 [![Release](https://img.shields.io/badge/release-v1.0.0-C82219?style=flat-square)](https://github.com/2379268088-hue/e-commercial-experience-improver/releases)
 [![Live Demo](https://img.shields.io/badge/live_demo-online-146C43?style=flat-square)](https://e-commercial-experience-improver.onrender.com)
@@ -186,7 +186,8 @@ FastAPI serves both the `/api/v1` REST + Server-Sent Events (SSE) backend and th
 - **Merchant Workbench (`public/src/`)**: Dependency-free ES module single-page interface (`app.js`, `api/client.js`, `utils/exporters.js`) communicating over idempotent REST requests and `EventSource` SSE streams.
 - **FastAPI Gateway (`backend/app/main.py`)**: Enforces `Idempotency-Key` locks on mutating routes, streams live audit events with `Last-Event-ID` cursor replay, validates `X-Shopify-Hmac-Sha256` webhooks, and mounts static assets.
 - **Audit Orchestrator (`backend/app/service.py`)**: Coordinates bounded-concurrency (`Semaphore(4)`, `170s` hard timeout) inspections, computes weighted scores, and writes complete audit trails.
-- **SSRF Guard & Polite Scanner (`backend/app/network.py`, `backend/app/scanner.py`)**: Validates public DNS targets, pins verified IP addresses per redirect hop, enforces `>= 0.5s` per-origin pacing, parses `robots.txt` via `Protego`, and samples up to `50` SKUs from `/products.json` (Shopify) or `/wp-json/wc/store/v1/products` (WooCommerce).
+- **Autonomous ReAct & Vision Agent (`backend/app/agent.py`)**: When `LLM_API_KEY` is configured (for example `claude-sonnet-5-5`), runs a bounded 5-turn tool-calling loop (`list_store_links`, `fetch_store_page`, `inspect_product_image`, `submit_agent_findings`) to locate non-standard FAQ/return pages, discover unlisted product routes, and read material/sizing specs directly from product images into patch drafts without altering deterministic scores.
+- **SSRF Guard & Polite Scanner (`backend/app/network.py`, `backend/app/scanner.py`)**: Validates public DNS targets (with automatic `1.1.1.1` DoH public-IP verification when local TUN proxies return `198.18.0.0/15` Fake-IPs), pins verified IP addresses per redirect hop, enforces `>= 0.5s` per-origin pacing, parses `robots.txt` via `Protego`, and samples up to `50` SKUs from `/products.json` (Shopify) or `/wp-json/wc/store/v1/products` (WooCommerce).
 - **JSON-LD & IPI Cleaner (`backend/app/extract.py`)**: Extracts `Schema.org` `Product`, `ProductGroup`, `Offer`, and `MerchantReturnPolicy` graphs while stripping hidden DOM nodes and indirect prompt-injection payloads.
 - **Intent & Patch Synthesizer (`backend/app/analysis.py`)**: Evaluates buyer-intent queries against observed per-agent evidence and builds deterministic patch drafts, optionally enriched with review notes from OpenAI or Anthropic models.
 
@@ -293,7 +294,7 @@ Triggered at `CRITICAL` severity whenever hidden DOM elements or untrusted revie
 - **Constant-Time Webhook Verification**: Validates `X-Shopify-Hmac-Sha256` digests with `hmac.compare_digest` and verifies enrolled shop domains before enqueueing background re-checks.
 - **Spreadsheet Formula Escaping**: Prefixes exported CSV cells beginning with `=`, `+`, `-`, `@`, `\t`, `\r`, or `\n` with a leading single quote (`'`) and writes UTF-8 BOM headers for safe Excel/Numbers opening.
 
-> **Local TUN Proxy / Fake-IP Troubleshooting**: Desktop proxy tools running in Fake-IP mode (such as Clash or Surge mapping domains into `198.18.0.0/15`) will trigger the SSRF guard (`422 INVALID_TARGET_DOMAIN` with reason `NON_PUBLIC_DNS`). Run live scans with direct public DNS resolution, use the [hosted Render deployment](https://e-commercial-experience-improver.onrender.com), or switch to **Offline Sandbox** under `Patrol Settings -> Advanced Data Source` for local UI testing.
+> **Local TUN Proxy / Fake-IP Compatibility**: When desktop proxy tools run in Fake-IP mode (mapping domains into `198.18.0.0/15`), `network.py` automatically queries `1.1.1.1` DNS-over-HTTPS to resolve and verify the storefront's true global public `A`/`AAAA` records before pinning connections, while still rejecting any domain that resolves to private or loopback networks (`422 INVALID_TARGET_DOMAIN`).
 
 ---
 
@@ -425,11 +426,12 @@ e-commercial-experience-improver/
 │   │   ├── scanner.py        # Read-only Shopify/WooCommerce & robots.txt collector + 4D scorer
 │   │   ├── extract.py        # Schema.org JSON-LD parser & hidden IPI DOM cleaner
 │   │   ├── service.py        # Bounded-concurrency audit orchestrator & trail recorder
+│   │   ├── agent.py          # Stateful ReAct storefront explorer & multimodal image inspector
 │   │   ├── analysis.py       # Buyer-intent simulator, 5 patch templates & CSV escaper
 │   │   ├── patrol.py         # Background patrol scheduler & regression detector
 │   │   ├── store.py          # SQLAlchemy persistence (SQLite / PostgreSQL) & idempotency locks
 │   │   └── types.py          # Strict Pydantic v2 wire contracts (ecei-rules-v1.4.0)
-│   ├── tests/                # 36 offline pytest cases + live ES module contract check
+│   ├── tests/                # 40 offline pytest cases + live ES module contract check
 │   ├── pyproject.toml
 │   ├── requirements.txt
 │   └── start.sh
