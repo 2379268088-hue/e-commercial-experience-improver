@@ -37,7 +37,7 @@ class Auditor:
         try:
             async with asyncio.timeout(170), self.active:
                 model = self.model_factory()
-                ev = await collect(fetch, req, phase)
+                ev = await collect(fetch, req, phase, model=model)
                 dims = dimensions(ev)
                 score = round(sum(d.weight * d.score for d in dims) / 100)
                 await phase("AGENT_SIMULATION")
@@ -53,7 +53,9 @@ class Auditor:
                     modelVersion=model.version,
                     promptHash=PROMPT_HASH,
                     rulesetVersion=RULESET,
-                    sandboxMode="READ_ONLY_ZERO_CHECKOUT",
+                    sandboxMode="READ_ONLY_AGENTIC_ZERO_CHECKOUT"
+                    if ev.agent_findings.ran
+                    else "READ_ONLY_ZERO_CHECKOUT",
                     ipiGuardrailStatus=f"INTERCEPTED_{ev.cleaner.hits}_PAYLOAD"
                     if ev.cleaner.hits
                     else "PASSED",

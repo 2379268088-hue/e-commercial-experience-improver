@@ -13,9 +13,24 @@ import httpx
 from .types import Call, Problem
 
 AUDITOR = "ECEImprover/1.4 (read-only storefront inspection)"
+IMAGE_CDNS = (
+    "cdn.shopify.com",
+    "shopifycdn.com",
+    "i0.wp.com",
+    "i1.wp.com",
+    "i2.wp.com",
+)
+ALLOWED_IMAGE_TYPES = {
+    "image/png": "image/png",
+    "image/jpeg": "image/jpeg",
+    "image/jpg": "image/jpeg",
+    "image/webp": "image/webp",
+    "image/gif": "image/gif",
+}
 TRANSITION = tuple(
     map(ip_network, ("64:ff9b::/96", "64:ff9b:1::/48", "2002::/16", "2001::/32"))
 )
+FAKE_IP_NET = ip_network("198.18.0.0/15")
 
 
 def now():
@@ -72,6 +87,29 @@ def public(addr):
         raise invalid()
 
 
+async def _doh_addresses(host: str):
+    """Resolve true public A records via 1.1.1.1 DoH when local OS DNS uses TUN Fake-IP."""
+    try:
+        async with httpx.AsyncClient(trust_env=False, timeout=4) as client:
+            resp = await client.get(
+                "https://1.1.1.1/dns-query",
+                params={"name": host, "type": "A"},
+                headers={"Accept": "application/dns-json"},
+            )
+            resp.raise_for_status()
+            data = resp.json()
+    except (httpx.HTTPError, ValueError):
+        return []
+    result = []
+    for ans in data.get("Answer") or []:
+        if isinstance(ans, dict) and ans.get("type") in (1, 28):
+            try:
+                result.append(ip_address(ans["data"]))
+            except ValueError:
+                continue
+    return result
+
+
 async def resolve(url):
     records = await asyncio.get_running_loop().getaddrinfo(
         url.raw_host.decode(),
@@ -81,6 +119,10 @@ async def resolve(url):
     addresses = [ip_address(r[4][0]) for r in records]
     if not addresses:
         raise OSError("empty DNS response")
+    if all(addr in FAKE_IP_NET for addr in addresses):
+        doh = await _doh_addresses(url.raw_host.decode())
+        if doh:
+            addresses = doh
     for addr in addresses:
         try:
             public(addr)
@@ -125,18 +167,19 @@ class Page:
 
     @property
     def blocked(self):
-        markers = (
+        hard_markers = (
             "cf-chl-",
             "/cdn-cgi/challenge-platform/",
             "<title>just a moment",
             "verify you are human",
-            "g-recaptcha-response",
-            "h-captcha-response",
         )
+        captcha_widgets = ("g-recaptcha-response", "h-captcha-response")
+        head = self.text[:64000].lower()
         return (
             self.status in (401, 403, 429, 503)
             or self.headers.get("cf-mitigated") == "challenge"
-            or any(marker in self.text[:64000].lower() for marker in markers)
+            or any(marker in head for marker in hard_markers)
+            or (len(self.text) < 16000 and any(w in head for w in captcha_widgets))
         )
 
     @property
@@ -247,3 +290,93 @@ class Fetcher:
                 return page
             url = target(str(url.join(page.headers["location"])))
         return Page(str(url), note="重定向过多")
+
+    def _allowed_asset_host(self, host: str) -> bool:
+        h = host.removeprefix("www.")
+        base = self.origin.host.removeprefix("www.")
+        if h == base or h.endswith("." + base):
+            return True
+        return any(h == cdn or h.endswith("." + cdn) for cdn in IMAGE_CDNS)
+
+    async def get_bytes(self, raw_url: str, ua: str = AUDITOR, *, max_bytes: int = 1_500_000):
+        """Read-only, SSRF-pinned binary image fetch for multimodal inspection."""
+        try:
+            url = target(str(self.origin.join(raw_url)))
+        except Problem:
+            return None, "", "无效图片地址"
+        for hop in range(3):
+            if not self._allowed_asset_host(url.host):
+                return None, "", "跨站图片未跟随"
+            if self.bytes_left <= 0:
+                return None, "", "已用完下载预算"
+            stamp, start = now(), time.monotonic()
+            status, note = 0, ""
+            try:
+                async with asyncio.timeout(10):
+                    addr = await self.resolver(url)
+                    await self.pacer.wait(url.host)
+                    async with httpx.AsyncClient(
+                        transport=self.transport,
+                        trust_env=False,
+                        timeout=6,
+                        follow_redirects=False,
+                    ) as client:
+                        headers = {
+                            "Host": url.netloc.decode(),
+                            "User-Agent": ua,
+                            "Accept": "image/png,image/jpeg,image/webp,image/gif;q=0.9",
+                            "Accept-Encoding": "identity",
+                        }
+                        pinned = url.copy_with(host=addr)
+                        async with client.stream(
+                            "GET",
+                            pinned,
+                            headers=headers,
+                            extensions={"sni_hostname": url.raw_host.decode()},
+                        ) as response:
+                            status = response.status_code
+                            if response.is_redirect and response.headers.get("location"):
+                                loc = response.headers["location"]
+                                self.calls.append(
+                                    Call(
+                                        ts=stamp,
+                                        method="GET",
+                                        target=str(url),
+                                        ua=ua,
+                                        status=status,
+                                        durationMs=round((time.monotonic() - start) * 1000),
+                                        note="redirect",
+                                    )
+                                )
+                                url = target(str(url.join(loc)))
+                                continue
+                            ctype = response.headers.get("content-type", "").split(";")[0].strip().lower()
+                            media = ALLOWED_IMAGE_TYPES.get(ctype)
+                            if not (200 <= status < 300) or not media:
+                                note = f"非支持图片类型 ({ctype or status})"
+                                return None, "", note
+                            buf = bytearray()
+                            async for chunk in response.aiter_raw(chunk_size=16384):
+                                self.bytes_left -= len(chunk)
+                                if len(buf) + len(chunk) > max_bytes or self.bytes_left < 0:
+                                    note = "图片超过体积上限"
+                                    return None, "", note
+                                buf.extend(chunk)
+                            return bytes(buf), media, ""
+            except (httpx.HTTPError, OSError, TimeoutError, Problem) as error:
+                note = type(error).__name__
+                return None, "", note
+            finally:
+                if not (status in (301, 302, 303, 307, 308) and not note):
+                    self.calls.append(
+                        Call(
+                            ts=stamp,
+                            method="GET",
+                            target=str(url),
+                            ua=ua,
+                            status=status,
+                            durationMs=round((time.monotonic() - start) * 1000),
+                            note=note,
+                        )
+                    )
+        return None, "", "图片重定向过多"

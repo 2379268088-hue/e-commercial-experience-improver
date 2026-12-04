@@ -8,6 +8,7 @@ from statistics import mean
 import httpx
 from protego import Protego
 
+from .agent import AgentFindings, run_storefront_agent
 from .extract import FIELDS, POLICY, Cleaner, Document, load_json, parse, product
 from .network import AUDITOR, Fetcher, Page, target
 from .types import Dimension, Problem
@@ -53,6 +54,7 @@ class Evidence:
     policy: dict = field(default_factory=dict)
     cleaner: Cleaner = field(default_factory=Cleaner)
     notes: list[str] = field(default_factory=list)
+    agent_findings: AgentFindings = field(default_factory=AgentFindings)
 
 
 def same_path(origin, href, pattern):
@@ -151,7 +153,7 @@ def reconcile(catalog, doc):
     return result + available
 
 
-async def collect(fetch: Fetcher, request, phase):
+async def collect(fetch: Fetcher, request, phase, *, model=None):
     origin = fetch.origin
     ev = Evidence()
     await phase("WAF_PROBE")
@@ -161,8 +163,8 @@ async def collect(fetch: Fetcher, request, phase):
     if unavailable:
         ev.notes.append("robots.txt 不可读，已停止抓取")
 
-    async def read(path, token=None):
-        ua = token + " (ECEImprover/1.4; simulation)" if token else AUDITOR
+    async def read(path, token=None, *, ua=None):
+        header_ua = ua or (token + " (ECEImprover/1.4; simulation)" if token else AUDITOR)
         allowed = lambda url: (
             not unavailable
             and rules.can_fetch(url, token or "ECEImprover")
@@ -170,7 +172,7 @@ async def collect(fetch: Fetcher, request, phase):
         )
         if not allowed(str(origin.join(path))):
             return Page(str(origin.join(path)), note="robots.txt 限制或不可达")
-        return await fetch.get(path, ua, allow_redirect=allowed)
+        return await fetch.get(path, header_ua, allow_redirect=allowed)
 
     home = await read("/")
     home_doc = parse(home.text, ev.cleaner) if home.ok else Document()
@@ -304,6 +306,11 @@ async def collect(fetch: Fetcher, request, phase):
             doc = parse(reply.text, ev.cleaner)
             ev.policy_page = bool(doc.policy or doc.policy_text)
             ev.policy.update(doc.policy)
+        if model is not None:
+            ev.agent_findings = await run_storefront_agent(
+                ev, fetch, read, home_doc, request.maxSkus, Sample, model
+            )
+            ev.notes.extend(ev.agent_findings.highlights[:2])
     return ev
 
 

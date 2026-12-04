@@ -91,12 +91,15 @@ class Document:
     title: str = ""
     policy_text: bool = False
     links: list = field(default_factory=list)
+    link_directory: list = field(default_factory=list)
     policy: dict = field(default_factory=dict)
     overlay: bool = False
     express: bool = False
     image_gap: bool = False
     specs: dict = field(default_factory=dict)
     og: dict = field(default_factory=dict)
+    text_excerpt: str = ""
+    images: list = field(default_factory=list)
 
 
 def amount(value):
@@ -228,6 +231,13 @@ def parse(html, cleaner):
         )
     )
     doc.links = [a["href"] for a in soup.select("a[href]")[:2000]]
+    seen_hrefs = set()
+    for a in soup.select("a[href]")[:400]:
+        href = (a.get("href") or "").strip()
+        if href and href not in seen_hrefs:
+            seen_hrefs.add(href)
+            label = cleaner.text(a.get_text(" ", strip=True))[:100]
+            doc.link_directory.append({"href": href[:512], "text": label})
     doc.overlay = bool(
         soup.select_one(
             '[aria-modal="true"], dialog[open], [style*="position:fixed"][style*="inset:0"]'
@@ -248,10 +258,44 @@ def parse(html, cleaner):
             )
             if name and val:
                 doc.specs[name] = val
+    for dl in soup.select("dl")[:20]:
+        for dt, dd in zip(dl.find_all("dt")[:30], dl.find_all("dd")[:30]):
+            name = cleaner.text(dt.get_text(" ", strip=True))[:120]
+            val = cleaner.text(dd.get_text(" ", strip=True))[:160]
+            if name and val and name not in doc.specs:
+                doc.specs[name] = val
+    detail_imgs = soup.select(
+        "main img, article img, .product-description img, [class*='product'] img, [class*='spec'] img, [class*='size'] img"
+    )
     doc.image_gap = (
         len(soup.select("main img, article img, .product-description img")) >= 3
         and not doc.specs
     )
+    seen_imgs = set()
+    for img in detail_imgs[:40]:
+        raw_src = (
+            img.get("src")
+            or img.get("data-src")
+            or (img.get("srcset") or "").split(",")[0].strip().split(" ")[0]
+            or ""
+        ).strip()
+        if raw_src.startswith("//"):
+            raw_src = "https:" + raw_src
+        low = raw_src.lower()
+        if (
+            not raw_src
+            or raw_src in seen_imgs
+            or low.startswith("data:")
+            or any(skip in low for skip in (".svg", "logo", "icon", "avatar", "badge", "payment", "1x1", "pixel"))
+        ):
+            continue
+        seen_imgs.add(raw_src)
+        alt = cleaner.text(img.get("alt") or "")[:140]
+        doc.images.append({"url": raw_src[:1024], "alt": alt})
+        if len(doc.images) >= 8:
+            break
+    content_root = soup.select_one("main, article, [role='main']") or soup.body or soup
+    doc.text_excerpt = cleaner.text(content_root.get_text(" ", strip=True))[:2600]
     for meta in soup.select("meta[property][content]"):
         key = meta["property"]
         if key in (
